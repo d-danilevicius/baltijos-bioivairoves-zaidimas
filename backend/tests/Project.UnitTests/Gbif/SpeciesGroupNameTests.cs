@@ -21,4 +21,19 @@ public class SpeciesGroupNameTests
     {
         Assert.Equal("Gastropoda", SpeciesGroupName.For("Gastropoda"));
     }
+
+    [Fact]
+    public void TryGet_WithKnownClass_ReturnsTheLithuanianName()
+    {
+        var found = SpeciesGroupName.TryGet("Aves", out var name);
+
+        Assert.True(found);
+        Assert.Equal("Paukščiai", name);
+    }
+
+    [Fact]
+    public void TryGet_WithUnknownClass_ReturnsFalse()
+    {
+        Assert.False(SpeciesGroupName.TryGet("Gastropoda", out _));
+    }
 }

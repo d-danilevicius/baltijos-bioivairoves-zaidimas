@@ -60,6 +60,39 @@ public class GbifTaskFactoryTests
     }
 
     [Fact]
+    public void Create_WhenAClassHasNoLithuanianGroupName_DoesNotUseItInRecognitionTasks()
+    {
+        var observations = MixedObservations()
+            .Concat(TestObservations.Many("Helix pomatia", 4, "Gastropoda", 6))
+            .ToList();
+
+        var tasks = _factory.Create(TestObservations.ClassId, observations)
+            .Where(t => t.Type == TaskType.RecogniseSpeciesGroup).ToList();
+
+        Assert.NotEmpty(tasks);
+        Assert.All(tasks, t =>
+        {
+            Assert.DoesNotContain("Helix pomatia", t.Question);
+            Assert.DoesNotContain("Gastropoda", t.Options!);
+            Assert.NotEqual("Gastropoda", t.CorrectAnswer);
+        });
+    }
+
+    [Fact]
+    public void Create_WhenOnlyThreeGroupsHaveALithuanianName_SkipsRecognitionTasks()
+    {
+        var observations = TestObservations.Many("Parus major", 4, "Aves")
+            .Concat(TestObservations.Many("Vulpes vulpes", 3, "Mammalia"))
+            .Concat(TestObservations.Many("Apis mellifera", 3, "Insecta"))
+            .Concat(TestObservations.Many("Helix pomatia", 3, "Gastropoda"))
+            .ToList();
+
+        var tasks = _factory.Create(TestObservations.ClassId, observations);
+
+        Assert.DoesNotContain(tasks, t => t.Type == TaskType.RecogniseSpeciesGroup);
+    }
+
+    [Fact]
     public void Create_WhenThereAreOnlyThreeGroups_SkipsRecognitionTasks()
     {
         var observations = TestObservations.Many("Parus major", 6, "Aves")

@@ -16,6 +16,8 @@ public class GbifTaskServiceTests
     private const string OwnerId = "teacher-1";
     private const double Latitude = 55.0;
     private const double Longitude = 24.0;
+    private const string PhotoHost = "photos.example.org";
+    private const long TitSpeciesKey = 5231190;
 
     [Fact]
     public async Task CreateAsync_WithEnoughObservations_SavesLocationSeasonObservationsAndTasks()
@@ -242,14 +244,153 @@ public class GbifTaskServiceTests
         Assert.Equal("VU", stored.IucnCategory);
     }
 
-    private static GbifTaskService CreateService(ApplicationDbContext db, IGbifClient client, int timeoutSeconds = 10) =>
-        new(
+    [Fact]
+    public async Task CreateAsync_WithALithuanianNameOfASpeciesInATask_SavesItOnTheObservationsOfTheSpecies()
+    {
+        using var factory = await TestServiceFactory.CreateAsync();
+        using var scope = factory.ServiceProvider.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        var classId = await AddClassAsync(db);
+        var client = CreateClientWithNames();
+        client.Names[TitSpeciesKey] = "Didžioji zylė";
+
+        await CreateService(db, client).CreateAsync(OwnerId, classId, Latitude, Longitude, Season.Summer, CancellationToken.None);
+
+        var tits = await db.Observations.AsNoTracking().Where(o => o.Species == "Parus major").ToListAsync();
+        Assert.NotEmpty(tits);
+        Assert.All(tits, o => Assert.Equal("Didžioji zylė", o.LithuanianName));
+        Assert.DoesNotContain(await db.Observations.AsNoTracking().Where(o => o.Species != "Parus major").ToListAsync(), o => o.LithuanianName is not null);
+    }
+
+    [Fact]
+    public async Task CreateAsync_WhenTheNameRequestsFail_StillCreatesTheTasksWithoutNames()
+    {
+        using var factory = await TestServiceFactory.CreateAsync();
+        using var scope = factory.ServiceProvider.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        var classId = await AddClassAsync(db);
+        var client = CreateClientWithNames();
+        client.NamesFail = true;
+
+        var result = await CreateService(db, client).CreateAsync(OwnerId, classId, Latitude, Longitude, Season.Summer, CancellationToken.None);
+
+        Assert.Equal(GbifTaskOutcome.Created, result.Outcome);
+        Assert.True(await db.ClassTasks.AnyAsync());
+        Assert.DoesNotContain(await db.Observations.AsNoTracking().ToListAsync(), o => o.LithuanianName is not null);
+    }
+
+    [Fact]
+    public async Task CreateAsync_WhenTheNamesDoNotFitInTheTimeLimit_StillCreatesTheTasksWithoutNames()
+    {
+        using var factory = await TestServiceFactory.CreateAsync();
+        using var scope = factory.ServiceProvider.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        var classId = await AddClassAsync(db);
+        var client = CreateClientWithNames();
+        client.Names[TitSpeciesKey] = "Didžioji zylė";
+        client.Delay = TimeSpan.FromMilliseconds(300);
+        client.NameDelay = TimeSpan.FromSeconds(10);
+        var started = DateTime.UtcNow;
+
+        var result = await CreateService(db, client, timeoutSeconds: 1).CreateAsync(OwnerId, classId, Latitude, Longitude, Season.Summer, CancellationToken.None);
+
+        Assert.Equal(GbifTaskOutcome.Created, result.Outcome);
+        Assert.True(DateTime.UtcNow - started < TimeSpan.FromSeconds(5), "The names must use only the time that is left of the one limit.");
+        Assert.DoesNotContain(await db.Observations.AsNoTracking().ToListAsync(), o => o.LithuanianName is not null);
+    }
+
+    [Fact]
+    public async Task CreateAsync_AsksForTheNameOfEachSpeciesOnlyOnce()
+    {
+        using var factory = await TestServiceFactory.CreateAsync();
+        using var scope = factory.ServiceProvider.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        var classId = await AddClassAsync(db);
+        var client = CreateClientWithNames();
+
+        await CreateService(db, client).CreateAsync(OwnerId, classId, Latitude, Longitude, Season.Summer, CancellationToken.None);
+
+        Assert.NotEmpty(client.NameCalls);
+        Assert.InRange(client.NameCalls.Count, 1, 9);
+        Assert.Equal(client.NameCalls.Count, client.NameCalls.Distinct().Count());
+    }
+
+    [Fact]
+    public async Task CreateAsync_WithAnAllowedPhoto_SavesThePhotoOnTheObservation()
+    {
+        using var factory = await TestServiceFactory.CreateAsync();
+        using var scope = factory.ServiceProvider.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        var classId = await AddClassAsync(db);
+        var photo = new GbifPhoto($"https://{PhotoHost}/photos/1.jpg", "http://creativecommons.org/licenses/by-nc/4.0/", "https://example.org/photos/1");
+        var occurrences = SummerOccurrences().Append(
+            new GbifOccurrence(8888, "Parus major", "Aves", "Paridae", Latitude, Longitude, "Place", new DateOnly(2025, 6, 2), "Dataset", "CC0_1_0", null, TitSpeciesKey, photo));
+        var client = new FakeGbifClient().With(Season.Summer, occurrences).With(Season.Winter, WinterOccurrences());
+
+        await CreateService(db, client).CreateAsync(OwnerId, classId, Latitude, Longitude, Season.Summer, CancellationToken.None);
+
+        var stored = await db.Observations.AsNoTracking().SingleAsync(o => o.GbifKey == 8888);
+        Assert.Equal($"https://{PhotoHost}/photos/1.jpg", stored.PhotoUrl);
+        Assert.Equal("CC BY-NC 4.0", stored.PhotoLicense);
+        Assert.Equal("https://example.org/photos/1", stored.PhotoSourceUrl);
+        Assert.Equal(TitSpeciesKey, stored.SpeciesKey);
+    }
+
+    [Fact]
+    public async Task CreateAsync_WithAPhotoFromANotAllowedHost_SavesTheObservationWithoutThePhoto()
+    {
+        using var factory = await TestServiceFactory.CreateAsync();
+        using var scope = factory.ServiceProvider.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        var classId = await AddClassAsync(db);
+        var photo = new GbifPhoto("https://other.example.org/photos/1.jpg", "http://creativecommons.org/licenses/by-nc/4.0/", null);
+        var occurrences = SummerOccurrences().Append(
+            new GbifOccurrence(8888, "Parus major", "Aves", "Paridae", Latitude, Longitude, "Place", new DateOnly(2025, 6, 2), "Dataset", "CC0_1_0", null, TitSpeciesKey, photo));
+        var client = new FakeGbifClient().With(Season.Summer, occurrences).With(Season.Winter, WinterOccurrences());
+
+        await CreateService(db, client).CreateAsync(OwnerId, classId, Latitude, Longitude, Season.Summer, CancellationToken.None);
+
+        var stored = await db.Observations.AsNoTracking().SingleAsync(o => o.GbifKey == 8888);
+        Assert.Null(stored.PhotoUrl);
+        Assert.Null(stored.PhotoLicense);
+        Assert.Null(stored.PhotoSourceUrl);
+    }
+
+    [Fact]
+    public async Task CreateAsync_WhenGbifFails_DoesNotAskForNames()
+    {
+        using var factory = await TestServiceFactory.CreateAsync();
+        using var scope = factory.ServiceProvider.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        var classId = await AddClassAsync(db);
+        var client = CreateClientWithNames();
+        client.Fails = true;
+
+        var result = await CreateService(db, client).CreateAsync(OwnerId, classId, Latitude, Longitude, Season.Summer, CancellationToken.None);
+
+        Assert.Equal(GbifTaskOutcome.GbifUnavailable, result.Outcome);
+        Assert.Empty(client.NameCalls);
+    }
+
+    private static GbifTaskService CreateService(ApplicationDbContext db, IGbifClient client, int timeoutSeconds = 10)
+    {
+        var options = Options.Create(new GbifOptions
+        {
+            BaseUrl = "https://api.gbif.org/v1/",
+            TimeoutSeconds = timeoutSeconds,
+            PhotoHosts = [PhotoHost]
+        });
+
+        return new GbifTaskService(
             db,
             client,
-            Options.Create(new GbifOptions { BaseUrl = "https://api.gbif.org/v1/", TimeoutSeconds = timeoutSeconds }),
+            options,
             new GbifTaskFactory(new Random(1)),
             new SeasonalTaskFactory(new Random(1)),
+            new LithuanianNameService(client, NullLogger<LithuanianNameService>.Instance),
+            new PhotoPolicy(options),
             NullLogger<GbifTaskService>.Instance);
+    }
 
     private static async Task<Guid> AddClassAsync(ApplicationDbContext db)
     {
@@ -269,6 +410,25 @@ public class GbifTaskServiceTests
         Assert.Equal(0, await db.ClassTasks.CountAsync());
     }
 
+    // The same observations as CreateClientWithEnoughObservations, with GBIF species keys; Parus major is always named in a task
+    private static FakeGbifClient CreateClientWithNames() =>
+        new FakeGbifClient()
+            .With(Season.Summer, WithSpeciesKeys(SummerOccurrences()))
+            .With(Season.Winter, WithSpeciesKeys(WinterOccurrences()));
+
+    private static List<GbifOccurrence> WithSpeciesKeys(List<GbifOccurrence> occurrences) =>
+        occurrences
+            .Select(o => o with { SpeciesKey = SpeciesKeys[o.Species!] })
+            .ToList();
+
+    private static readonly Dictionary<string, long> SpeciesKeys = new()
+    {
+        ["Parus major"] = TitSpeciesKey,
+        ["Vulpes vulpes"] = 5219243,
+        ["Apis mellifera"] = 1341976,
+        ["Rana temporaria"] = 2426750
+    };
+
     private static FakeGbifClient CreateClientWithEnoughObservations() =>
         new FakeGbifClient()
             .With(Season.Summer, SummerOccurrences())
@@ -287,8 +447,16 @@ public class GbifTaskServiceTests
             .Concat(Occurrences("Vulpes vulpes", "Mammalia", 6, 1, 500))
             .Concat(Occurrences("Apis mellifera", "Insecta", 1, 2, 600)).ToList();
 
-    private static List<GbifOccurrence> Occurrences(string species, string gbifClass, int count, int month, long firstKey = 1, double latitude = Latitude) =>
+    private static List<GbifOccurrence> Occurrences(
+        string species,
+        string gbifClass,
+        int count,
+        int month,
+        long firstKey = 1,
+        double latitude = Latitude,
+        long? speciesKey = null,
+        GbifPhoto? photo = null) =>
         Enumerable.Range(0, count)
-            .Select(i => new GbifOccurrence(firstKey + i, species, gbifClass, "Family", latitude, Longitude, "Place", new DateOnly(2025, month, 10), "Dataset", "CC0_1_0", null))
+            .Select(i => new GbifOccurrence(firstKey + i, species, gbifClass, "Family", latitude, Longitude, "Place", new DateOnly(2025, month, 10), "Dataset", "CC0_1_0", null, speciesKey, photo))
             .ToList();
 }
