@@ -80,7 +80,7 @@
 **Acceptance scenarios:**
 
 1. **Photo storage:** **Given** the GBIF response of an observation has a still image, **when** the tasks are created, **then** the first image whose licence is allowed (VT-032) and whose address is https from an allowed host is stored in the copy of the observation (the address, the licence, the link to the source page of the photo); otherwise no photo is stored.
-2. **Photo display:** **Given** a stored photo, **when** the first stage shows it, **then** the picture has a neutral description (without the species name) and a caption „Nuotrauka: {publisher}, licencija {licence}“.
+2. **Photo display:** **Given** a stored photo, **when** the first stage shows it, **then** the picture has a neutral description (without the species name) and a caption „Nuotrauka: {dataset name}, licencija {licence}“.
 3. **Photo error:** **Given** the photo cannot be loaded, **then** it is replaced by the text hint of the task and the student sees no broken picture.
 4. **Source block:** **Given** the task screen, **then** the block „Šaltinis ir licencija“ is collapsed by default and, when opened, shows the dataset name, the licence and the link to the GBIF record (FR-043) and the link to the source page of the photo; the observation card above is compact and shows the label „Patvirtintas GBIF stebėjimas“, the place and (when not hidden) the coordinates.
 5. **Photo metadata:** **Given** a photo, **then** the student is not shown the author name, the time, the camera data or the title of the image.
@@ -114,7 +114,7 @@
 
 ### Key Entities
 
-- **Observation (changed):** adds the Lithuanian name of the species (optional), the address of the photo (optional), its licence (optional) and the link to its source page (optional).
+- **Observation (changed):** adds the GBIF species key (optional), the Lithuanian name of the species (optional), the address of the photo (optional), its licence (optional) and the link to its source page (optional).
 - **Help (response, not stored):** the first-stage content (text, name with hidden letters, photo) and the second-stage content (lines of label and value).
 
 ### Validation Rules
