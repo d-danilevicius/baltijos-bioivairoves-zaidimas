@@ -9,6 +9,9 @@ public class Observation
 
     public long GbifKey { get; set; }
 
+    // GBIF key of the species; used to ask GBIF for its Lithuanian name (feature 025)
+    public long? SpeciesKey { get; set; }
+
     public required string Species { get; set; }
 
     public string? GbifClass { get; set; }
@@ -31,4 +34,14 @@ public class Observation
     public string? IucnCategory { get; set; }
 
     public Season Season { get; set; }
+
+    // The Lithuanian name of the species given by GBIF; it is never made up (FR-062)
+    public string? LithuanianName { get; set; }
+
+    // An allowed photo of the observation: the address, the short licence text and the page of the photo (VT-032)
+    public string? PhotoUrl { get; set; }
+
+    public string? PhotoLicense { get; set; }
+
+    public string? PhotoSourceUrl { get; set; }
 }
