@@ -54,6 +54,6 @@ public class NameMaskTests
 
         var letters = hidden.Count(char.IsLetter) + hidden.Count(c => c == '_');
         var hiddenCount = hidden.Count(c => c == '_');
-        Assert.InRange(hiddenCount * 3.0 / letters, 0.25, 0.45);
+        Assert.InRange(hiddenCount / (double)letters, 0.25, 0.45);
     }
 }
