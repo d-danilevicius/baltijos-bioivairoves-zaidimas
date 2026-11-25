@@ -55,16 +55,8 @@ public class TaskHintBuilder
                 SourceUrl = observation.PhotoSourceUrl
             };
 
-    private static string MonthText(Observation observation)
-    {
-        var position = observation.ObservedOn is null
-            ? -1
-            : observation.Season.Months().ToList().IndexOf(observation.ObservedOn.Value.Month);
-
-        return position < 0
-            ? HintTexts.MonthFallback
-            : $"Stebėjimas atliktas {SeasonName.Genitive(observation.Season)} {HintTexts.MonthPosition(position)}.";
-    }
+    private static string MonthText(Observation observation) =>
+        $"Stebėjimas atliktas {SeasonName.Accusative(observation.Season)}.";
 
     private static List<HelpLineResponse> SpeciesGroupLines(Observation observation) =>
         new[]

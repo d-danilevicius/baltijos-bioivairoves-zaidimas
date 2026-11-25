@@ -190,14 +190,14 @@ public class HelpEndpointTests : IClassFixture<GbifApiFixture>
     }
 
     [Fact]
-    public async Task GetHelp_ForObservationQuestion_ReturnsThePlaceInTheSeasonAndTheDate()
+    public async Task GetHelp_ForObservationQuestion_ReturnsTheSeasonAndTheDate()
     {
         var (_, student, classId) = await CreateClassWithStudentAsync();
         var taskId = await AddGbifTaskAsync(classId, TaskType.ObservationQuestion);
 
         var help = await ReadJsonAsync(await student.GetTaskHelpAsync(taskId));
 
-        Assert.Equal("Stebėjimas atliktas vasaros viduryje.", help.GetProperty("firstStage").GetProperty("text").GetString());
+        Assert.Equal("Stebėjimas atliktas vasarą.", help.GetProperty("firstStage").GetProperty("text").GetString());
         Assert.Equal(new[] { ("Stebėjimo data", "2026 m. liepos 24 d.") }, SecondStage(help));
     }
 

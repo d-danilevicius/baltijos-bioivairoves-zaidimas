@@ -15,7 +15,7 @@ import Button from './button'
 
 type Props = {
   help: TaskHelp
-  stage: Exclude<HelpStage, 'hidden'>
+  stage: HelpStage
   secondsLeft: number
   onClose: () => void
 }
@@ -64,13 +64,9 @@ function SecondStage({ help }: { help: TaskHelp }) {
   )
 }
 
-export default function HintCard({ help, stage, secondsLeft, onClose }: Props) {
+function Countdown({ secondsLeft }: { secondsLeft: number }) {
   return (
-    <section aria-labelledby="hint-title" className="mb-4 rounded-lg border border-accent bg-white p-4">
-      <h3 id="hint-title" className="mb-2 text-lg font-semibold">
-        {hintHeading}
-      </h3>
-      {stage === 'first' ? <FirstStage help={help} /> : <SecondStage help={help} />}
+    <>
       <p className="mt-2 text-sm">{timeLeft(secondsLeft)}</p>
       <div
         role="progressbar"
@@ -82,6 +78,18 @@ export default function HintCard({ help, stage, secondsLeft, onClose }: Props) {
       >
         <div className="h-2 rounded bg-brand" style={{ width: `${(secondsLeft / helpStageSeconds) * 100}%` }} />
       </div>
+    </>
+  )
+}
+
+export default function HintCard({ help, stage, secondsLeft, onClose }: Props) {
+  return (
+    <section aria-labelledby="hint-title" className="mb-4 rounded-lg border border-accent bg-white p-4">
+      <h3 id="hint-title" className="mb-2 text-lg font-semibold">
+        {hintHeading}
+      </h3>
+      {stage === 'first' ? <FirstStage help={help} /> : <SecondStage help={help} />}
+      {stage === 'first' && <Countdown secondsLeft={secondsLeft} />}
       <Button type="button" variant="secondary" onClick={onClose}>
         {closeHelp}
       </Button>

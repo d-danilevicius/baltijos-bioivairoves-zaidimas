@@ -20,20 +20,25 @@ export default function HelpSection({ taskId, onRejected, onHelpChange }: Props)
   const [loading, setLoading] = useState(false)
   const [failed, setFailed] = useState(false)
   const timer = useHelpTimer()
-  const { stage, start } = timer
+  const { open, stage } = timer
 
   useEffect(() => {
-    onHelpChange?.(stage === 'hidden' ? null : help)
-  }, [stage, help, onHelpChange])
+    onHelpChange?.(open ? help : null)
+  }, [open, help, onHelpChange])
 
+  // The help is requested once; later presses only show the card again
   async function requestHelp() {
+    if (help) {
+      timer.show()
+      return
+    }
     setLoading(true)
     setFailed(false)
     const res = await getTaskHelp(taskId)
     setLoading(false)
     if (res.status === HttpStatus.Ok) {
       setHelp(res.body)
-      start()
+      timer.show()
     } else if (
       res.status === HttpStatus.Unauthorized ||
       res.status === HttpStatus.Forbidden ||
@@ -47,7 +52,7 @@ export default function HelpSection({ taskId, onRejected, onHelpChange }: Props)
 
   return (
     <div className="mb-4">
-      {stage !== 'hidden' && help && (
+      {open && help && (
         <HintCard help={help} stage={stage} secondsLeft={timer.secondsLeft} onClose={timer.close} />
       )}
       {failed && (
@@ -55,7 +60,7 @@ export default function HelpSection({ taskId, onRejected, onHelpChange }: Props)
           {helpError}
         </p>
       )}
-      {stage === 'hidden' && (
+      {!open && (
         <Button type="button" variant="secondary" disabled={loading} onClick={() => void requestHelp()}>
           {helpButton}
         </Button>

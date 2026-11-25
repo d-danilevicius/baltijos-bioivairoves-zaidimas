@@ -13,9 +13,4 @@ public static class HintTexts
     public const string PlaceLabel = "Vieta";
     public const string DateLabel = "Stebėjimo data";
     public const string HintLabel = "Užuomina";
-
-    private static readonly string[] MonthPositions = ["pradžioje", "viduryje", "pabaigoje"];
-
-    // The place of the month in its season: the first month is the beginning, the second the middle, the third the end
-    public static string MonthPosition(int positionInSeason) => MonthPositions[positionInSeason];
 }

@@ -13,17 +13,17 @@
 
 **User story:** As a student, I want to press “Pagalba” and get a hint, then a fuller piece of GBIF information, so that I can find the answer myself.
 
-**Independent verification:** In a GBIF task the button “Pagalba” shows a hint for 60 seconds, then fuller information for another 60 seconds, then the card disappears and the task stays open.
+**Independent verification:** In a GBIF task the button “Pagalba” shows a hint with a 60-second timer, then the fuller information; the fuller information stays available until the answer is submitted or the task is left, and the task stays open.
 
 **Acceptance scenarios:**
 
 1. **Button:** **Given** a student and an unlocked GBIF task of the student’s class, **when** the task screen (E06) opens, **then** it shows the button “Pagalba” with a light bulb icon; no help card is shown, no timer runs and no help data are requested.
-2. **First stage:** **Given** the task screen, **when** the student presses “Pagalba”, **then** the client requests the help once, and a soft yellow card (not a modal window) is shown with the light bulb, the heading “Užuomina”, the first-stage content, the remaining time and a decreasing progress bar of 60 seconds, and a close button; the student can read it and fill in the answer at the same time.
-3. **Second stage:** **Given** the first stage, **when** 60 seconds pass, **then** the card shows the second stage (fuller GBIF information), the label “Paskutinis pagalbos etapas”, and a new decreasing bar of 60 seconds.
-4. **End of help:** **Given** the second stage, **when** another 60 seconds pass, **then** the card disappears; the task stays active, nothing is submitted, no points are given and the correct answer is not shown; the student can still submit the answer and the evidence by the rules of features 014 and 016.
-5. **Closing early:** **Given** the help card, **when** the student presses the close button, **then** the card disappears and the timer stops.
-6. **Repeated help:** **Given** a hidden or closed help card, **when** the student presses “Pagalba” again, **then** the card shows the first stage again and a new 60-second timer starts; the content is the same and no new GBIF search is made. **When** the card is shown, **then** the button is disabled, so pressing it cannot restart the timer.
-7. **Entered data:** **Given** a typed answer, a chosen option or typed evidence, **when** the help changes the stage, is closed, hidden or started again, **then** the entered data are not cleared.
+2. **First stage:** **Given** the task screen, **when** the student presses “Pagalba”, **then** the client requests the help once, and a soft yellow card (not a modal window) is shown with the light bulb, the heading “Užuomina”, the first-stage content, the remaining time and a decreasing progress bar of 60 seconds, and a close button; the timer is started only by the first press; the student can read it and fill in the answer at the same time.
+3. **Second stage:** **Given** the first stage, **when** 60 seconds pass, **then** the card (if it is open) shows the second stage (fuller GBIF information) with the label “Paskutinė užuomina”; there is no second timer and no progress bar in the second stage.
+4. **Second stage stays:** **Given** the second stage, **then** the card does not disappear by itself and stays available until the answer is submitted or the task is left; the task stays active, nothing is submitted, no points are given and the correct answer is not shown; the student can still submit the answer and the evidence by the rules of features 014 and 016. The help does not limit the time of the task and does not change the points.
+5. **Closing:** **Given** the help card, **when** the student presses the close button, **then** the card disappears and the timer keeps counting.
+6. **Repeated help:** **Given** a closed help card, **when** the student presses “Pagalba” again, **then** the card is shown again without a new request, without a new GBIF search and without restarting the timer: it shows the remaining time of the first stage or, if 60 seconds have passed, the second stage. The student can close and open the card any number of times.
+7. **Entered data:** **Given** a typed answer, a chosen option or typed evidence, **when** the help changes the stage, is closed or opened again, **then** the entered data are not cleared.
 8. **Points:** **Given** a student who used the help, **when** the student submits a correct answer, **then** the points are the same as without help (016).
 9. **Warning:** **Given** any state of the help (not started, first stage, second stage, hidden, failed), **then** the warning „Stebėkite gamtą iš atstumo, nerinkite ir netrikdykite organizmų, nefotografuokite žmonių.“ is shown with its yellow vertical line, outside the help card, with unchanged text (FR-045).
 10. **Leaving the task:** **Given** a running help, **when** the student opens another task or leaves the screen, **then** the card and the timer are removed; **when** the page is reloaded, **then** the card is closed.
@@ -40,14 +40,14 @@
 | Task type | First stage (60 s) | Second stage (60 s) |
 |---|---|---|
 | Species group | Photo of the observation and/or the Lithuanian species name with hidden letters; if neither exists – a text hint | Full Lithuanian name (if known), family, place |
-| Observation question (month) | „Stebėjimas atliktas vasaros viduryje.“ (position of the month in the season) | The observation date, e.g. „2026 m. liepos 24 d.“ |
+| Observation question (month) | „Stebėjimas atliktas vasarą.“ (only the season) | The observation date, e.g. „2026 m. liepos 24 d.“ |
 | Common species | „Suskaičiuok, kiek kartų pasikartoja kiekviena rūšis.“ | For each answer option: the number of stored observations of the class and season |
 | Seasonal comparison | „Palygink, kiek kartų ši rūšis pastebėta kiekvieną sezoną.“ | For both seasons: the number of stored observations, as plain text, e.g. „Vasara: 7 stebėjimai.“ |
 
 **Acceptance scenarios:**
 
 1. **Species group with data:** **Given** a species group task whose observation has a photo and a Lithuanian name, **when** the first stage is shown, **then** the photo and the name with hidden letters are shown; **when** only one of them exists, **then** only that one; **when** neither exists, **then** the text „Pagalvok, ar ši rūšis skraido, auga, šliaužia ar plaukioja, ir kokiai grupei tokie organizmai priklauso.“; the second stage shows the full Lithuanian name (if any), „Šeima“ and „Vieta“.
-2. **Month:** **Given** an observation question, **when** the first stage is shown, **then** the text names the season and the position of the observed month in it (the first month „pradžioje“, the second „viduryje“, the third „pabaigoje“); the second stage shows the date of the observation in Lithuanian words.
+2. **Month:** **Given** an observation question, **when** the first stage is shown, **then** the text names only the season, e.g. „Stebėjimas atliktas vasarą.“, and does not show the month or its position in the season; the second stage shows the date of the observation in Lithuanian words.
 3. **Common species:** **Given** a common species task, **when** the second stage is shown, **then** each answer option is listed with its number of observations in the stored copy of the class (the season of the class).
 4. **Seasonal comparison:** **Given** a seasonal comparison task, **when** the second stage is shown, **then** the numbers of the observations of the species in the chosen and in the opposite season are shown as plain text.
 5. **Data source:** **Given** any help, **then** it is made from the stored observations (NFR-021); the server makes no GBIF search when the help is requested.
@@ -92,7 +92,7 @@
 - The browser tab is in the background: the remaining time is calculated from the time when the help started, not from the number of timer ticks.
 - A species name has several Lithuanian names in GBIF: the first one of the preferred source is used; all letters (also Lithuanian ones) are counted as one letter each.
 - A Lithuanian name has one word of one or two letters: the first letter stays; the rule of VT-033 is applied to the rest.
-- The student is at the second stage and presses the close button: the card disappears and the timer stops; „Pagalba“ starts a new first stage.
+- The student is at the second stage and presses the close button: the card disappears, the timer is not stopped; „Pagalba“ shows the card again in the second stage.
 - Tasks created before this feature keep their answer options (they are not changed); only new tasks use the Lithuanian group names.
 - When the session has expired, the help request returns 401 and the screen opens the login page (NFR-004).
 - The photo host or the licence of an observation is not allowed: the observation is still used for tasks and has no photo.
@@ -101,7 +101,7 @@
 
 ### Functional Requirements
 
-- **FR-060:** The system MUST show the button “Pagalba” in every GBIF task; pressing it MUST show a help card with a first stage of 60 seconds and a second stage of another 60 seconds, then hide the card while the task stays active (VT-031).
+- **FR-060:** The system MUST show the button “Pagalba” in every GBIF task; pressing it MUST show a help card with a first stage with a timer of 60 seconds and then the second stage, which stays available until the answer is submitted or the task is left (VT-031).
 - **FR-061:** The help MUST be made from the stored observations of the class, MUST NOT start a new GBIF search, MUST NOT change the points (VT-016) and MUST NOT reveal the correct answer.
 - **FR-062:** All student-facing content of a GBIF task (questions, answer options, species names where they are known, hints, seasons, months, buttons, messages, field labels) MUST be in Lithuanian; a Lithuanian species name MUST come from GBIF and MUST NOT be invented.
 - **FR-063:** The system MUST show a photo of an observation only if its licence and address are allowed (VT-032) and MUST show the licence and the source of the photo.
@@ -119,20 +119,20 @@
 
 ### Validation Rules
 
-- **VT-031:** The help has a first stage of 60 seconds and a second stage of 60 seconds. The time starts when the student presses “Pagalba”; the help can be started again after it ended or was closed.
+- **VT-031:** The first stage of the help lasts 60 seconds; after it the second stage is shown and stays. The time starts once, when the student presses “Pagalba” for the first time, and keeps counting while the card is closed; the card can be closed and opened any number of times. The state of the help is not carried to another task.
 - **VT-032:** A photo is used only if its address is https from an allowed host and its licence is CC0, CC BY or CC BY-NC. The author name is not stored; the licence and the link to the source page of the photo are shown.
 - **VT-033:** Hidden letters: the first letter of each word and all other characters stay; the letters with index 1, 4, 7… of a word are replaced by „_“; the result is always the same for the same name.
 
 ## Success Criteria
 
 - **SC-001:** Requirements FR-001–FR-005, FR-061–FR-063 and VT-032, VT-033 are verified by backend unit and integration tests (a hint for each of the four task types, hidden letters, no name and no photo, access rules, no answer or coordinates in the response, GBIF time limit with name requests, a name failure does not stop the tasks, earlier tasks).
-- **SC-002:** Requirements FR-060, FR-064 and VT-031 are verified by frontend tests with a fake timer (the first stage, the second stage, the end after 120 seconds, closing, repeated start, the entered data are kept, the warning is always shown, the timer is removed when leaving, the photo error, the source block).
+- **SC-002:** Requirements FR-060, FR-064 and VT-031 are verified by frontend tests with a fake timer (the first stage, the second stage, the second stage that stays, closing while the time keeps counting, opening again with the remaining time, the entered data are kept, the warning is always shown, the timer is removed when leaving, the photo error, the source block).
 - **SC-003:** A 6th-grade student can solve a task of each type with the help without opening an external site (checked in the Pull Request screenshots).
 
 ## Clarifications
 
 - Q: Where does the timer run? → A: In the browser only. The help is an educational aid, not an examination: it does not change the points, so no server timer, no table and no automatic completion are made; after a reload the card is closed.
-- Q: Why can the help be started again? → A: In the common species and seasonal comparison tasks the data are only in the help; when the card disappears the student must be able to see them again.
+- Q: Why can the card be opened again? → A: In the common species and seasonal comparison tasks the data are only in the help; the student must be able to see them again after closing the card.
 - Q: Is the second stage given to the client at the start? → A: Yes, the one response holds both stages; the help does not change the points, so showing it earlier through the network has no effect on the result.
 - Q: How is the author of a photo named without storing the name? → A: The licence caption and the link to the source page of the photo (CC 4.0 allows attribution by a link). The author name is not stored, so NFR-005 is not affected.
 - Q: Why does the question keep the scientific name? → A: The Lithuanian name is the rebus of the hint; it cannot be shown in the question.

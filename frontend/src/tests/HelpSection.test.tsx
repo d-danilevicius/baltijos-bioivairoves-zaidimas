@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import { getTaskHelp } from '../api/studentTaskApi'
 import HelpSection from '../components/helpSection'
-import { closeHelp, helpButton, helpError, hintHeading, lastStageLabel } from '../helpers/helpMessage'
+import { closeHelp, helpButton, helpError, hintHeading, lastStageLabel, timeLeft } from '../helpers/helpMessage'
 import { HttpStatus } from '../helpers/httpStatus'
 import type { TaskHelp } from '../types/help'
 
@@ -74,20 +74,19 @@ describe('HelpSection', () => {
     expect(screen.getByText('Paridae')).toBeInTheDocument()
   })
 
-  it('hides the hint after one hundred and twenty seconds and allows to ask for it again', async () => {
+  it('keeps the second stage open without a time limit', async () => {
     vi.mocked(getTaskHelp).mockResolvedValue({ status: HttpStatus.Ok, body: help })
     render(<HelpSection taskId="task-1" onRejected={vi.fn()} />)
     await pressHelp()
 
-    await advance(120)
+    await advance(600)
 
-    expect(screen.queryByRole('heading', { name: hintHeading })).not.toBeInTheDocument()
-    await pressHelp()
-    expect(getTaskHelp).toHaveBeenCalledTimes(2)
     expect(screen.getByRole('heading', { name: hintHeading })).toBeInTheDocument()
+    expect(screen.getByText(lastStageLabel)).toBeInTheDocument()
+    expect(screen.queryByRole('progressbar')).not.toBeInTheDocument()
   })
 
-  it('hides the hint when it is closed', async () => {
+  it('hides the hint when it is closed and shows it again without a new request', async () => {
     vi.mocked(getTaskHelp).mockResolvedValue({ status: HttpStatus.Ok, body: help })
     render(<HelpSection taskId="task-1" onRejected={vi.fn()} />)
     await pressHelp()
@@ -95,7 +94,35 @@ describe('HelpSection', () => {
     fireEvent.click(screen.getByRole('button', { name: closeHelp }))
 
     expect(screen.queryByRole('heading', { name: hintHeading })).not.toBeInTheDocument()
-    expect(screen.getByRole('button', { name: helpButton })).toBeEnabled()
+    await pressHelp()
+    expect(screen.getByRole('heading', { name: hintHeading })).toBeInTheDocument()
+    expect(getTaskHelp).toHaveBeenCalledTimes(1)
+  })
+
+  it('shows the remaining time when the hint is opened again in the first stage', async () => {
+    vi.mocked(getTaskHelp).mockResolvedValue({ status: HttpStatus.Ok, body: help })
+    render(<HelpSection taskId="task-1" onRejected={vi.fn()} />)
+    await pressHelp()
+    fireEvent.click(screen.getByRole('button', { name: closeHelp }))
+
+    await advance(20)
+    await pressHelp()
+
+    expect(screen.getByText(timeLeft(40))).toBeInTheDocument()
+    expect(screen.getByText('Pirma užuomina')).toBeInTheDocument()
+  })
+
+  it('shows the second stage when the hint is opened again after sixty seconds', async () => {
+    vi.mocked(getTaskHelp).mockResolvedValue({ status: HttpStatus.Ok, body: help })
+    render(<HelpSection taskId="task-1" onRejected={vi.fn()} />)
+    await pressHelp()
+    fireEvent.click(screen.getByRole('button', { name: closeHelp }))
+
+    await advance(90)
+    await pressHelp()
+
+    expect(screen.getByText(lastStageLabel)).toBeInTheDocument()
+    expect(screen.getByText('Paridae')).toBeInTheDocument()
   })
 
   it('shows an error and keeps the button when the server fails', async () => {

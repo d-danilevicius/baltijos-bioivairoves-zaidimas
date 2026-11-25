@@ -328,7 +328,7 @@ User interface texts are in Lithuanian (NFR-011). Where a requirement quotes an 
 
 **GBIF help**
 
-- **FR-060:** The system MUST show the button “Pagalba” (Help) in every GBIF task; pressing it MUST show a help card with a first stage of 60 seconds and a second stage of another 60 seconds, then hide the card while the task stays active (VT-031).
+- **FR-060:** The system MUST show the button “Pagalba” (Help) in every GBIF task; pressing it MUST show a help card with a first stage with a timer of 60 seconds and then the second stage, which stays available until the answer is submitted or the task is left (VT-031).
 
 - **FR-061:** The help MUST be made from the stored observations of the class, MUST NOT start a new GBIF search, MUST NOT change the points (VT-016) and MUST NOT reveal the correct answer.
 
@@ -528,7 +528,7 @@ Use clear statements that identify who or what is affected by the rule.
 
 - **VT-030:** Email – up to 254 characters. Username – 3–30 characters (letters, digits, “\_”). Class name – 1–50 characters. Class code – 6 uppercase letters (A–Z) or digits; when entered, lowercase letters are converted to uppercase and spaces are removed. Evidence text – up to 500 characters. Photo – JPEG or PNG format, up to 5 MB, at most 3 per answer.
 
-- **VT-031:** The help has a first stage of 60 seconds and a second stage of 60 seconds. The time starts when the student presses “Pagalba”; the help can be started again after it ended or was closed.
+- **VT-031:** The first stage of the help lasts 60 seconds; after it the second stage is shown and stays. The time starts once, when the student presses “Pagalba” for the first time, and keeps counting while the card is closed; the card can be closed and opened any number of times. The state of the help is not carried to another task.
 
 - **VT-032:** A photo is used only if its address is https from an allowed host and its licence is CC0, CC BY or CC BY-NC. The author name is not stored; the licence and the link to the source page of the photo are shown.
 

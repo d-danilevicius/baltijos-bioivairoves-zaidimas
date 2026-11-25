@@ -101,7 +101,7 @@ function TaskContent({ task, onRejected }: { task: StudentTaskDetails; onRejecte
         <>
           <ObservationCard card={task.observation} />
           <SourceBlock card={task.observation} photoSourceUrl={help?.firstStage.photo?.sourceUrl ?? null} />
-          <HelpSection taskId={task.id} onRejected={onRejected} onHelpChange={setHelp} />
+          <HelpSection key={task.id} taskId={task.id} onRejected={onRejected} onHelpChange={setHelp} />
         </>
       )}
       <p className="mb-2">{task.question}</p>

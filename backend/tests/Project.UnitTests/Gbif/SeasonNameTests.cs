@@ -17,12 +17,12 @@ public class SeasonNameTests
     }
 
     [Theory]
-    [InlineData(Season.Spring, "pavasario")]
-    [InlineData(Season.Summer, "vasaros")]
-    [InlineData(Season.Autumn, "rudens")]
-    [InlineData(Season.Winter, "žiemos")]
-    public void Genitive_WithASeason_ReturnsTheGenitiveForm(Season season, string expected)
+    [InlineData(Season.Spring, "pavasarį")]
+    [InlineData(Season.Summer, "vasarą")]
+    [InlineData(Season.Autumn, "rudenį")]
+    [InlineData(Season.Winter, "žiemą")]
+    public void Accusative_WithASeason_ReturnsTheAccusativeForm(Season season, string expected)
     {
-        Assert.Equal(expected, SeasonName.Genitive(season));
+        Assert.Equal(expected, SeasonName.Accusative(season));
     }
 }

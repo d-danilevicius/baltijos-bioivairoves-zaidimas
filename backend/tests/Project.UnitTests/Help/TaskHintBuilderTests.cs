@@ -92,17 +92,13 @@ public class TaskHintBuilderTests
     }
 
     [Theory]
-    [InlineData(Season.Spring, 3, "pavasario pradžioje")]
-    [InlineData(Season.Summer, 6, "vasaros pradžioje")]
-    [InlineData(Season.Summer, 7, "vasaros viduryje")]
-    [InlineData(Season.Summer, 8, "vasaros pabaigoje")]
-    [InlineData(Season.Autumn, 11, "rudens pabaigoje")]
-    [InlineData(Season.Winter, 12, "žiemos pradžioje")]
-    [InlineData(Season.Winter, 1, "žiemos viduryje")]
-    [InlineData(Season.Winter, 2, "žiemos pabaigoje")]
-    public void Build_ForObservationQuestion_FirstStageNamesThePlaceOfTheMonthInTheSeason(Season season, int month, string expected)
+    [InlineData(Season.Spring, "pavasarį")]
+    [InlineData(Season.Summer, "vasarą")]
+    [InlineData(Season.Autumn, "rudenį")]
+    [InlineData(Season.Winter, "žiemą")]
+    public void Build_ForObservationQuestion_FirstStageNamesOnlyTheSeason(Season season, string expected)
     {
-        var observation = TestObservations.Create("Parus major", month: month, season: season);
+        var observation = TestObservations.Create("Parus major", month: 7, season: season);
 
         var help = _builder.Build(Task(TaskType.ObservationQuestion), observation, NoCounts);
 
@@ -123,13 +119,13 @@ public class TaskHintBuilderTests
     }
 
     [Fact]
-    public void Build_ForObservationQuestionWithoutADate_ShowsTheTextHintInBothStages()
+    public void Build_ForObservationQuestionWithoutADate_ShowsTheSeasonInTheFirstStageAndTheTextHintInTheSecond()
     {
         var observation = TestObservations.Create("Parus major", month: null);
 
         var help = _builder.Build(Task(TaskType.ObservationQuestion), observation, NoCounts);
 
-        Assert.Equal(HintTexts.MonthFallback, help.FirstStage.Text);
+        Assert.StartsWith("Stebėjimas atliktas ", help.FirstStage.Text);
         Assert.Equal(HintTexts.MonthFallback, Assert.Single(help.SecondStage).Value);
     }
 

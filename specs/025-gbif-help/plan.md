@@ -7,7 +7,7 @@
 
 ## Summary
 
-A student presses “Pagalba” in a GBIF task and gets a hint card for 60 seconds, then fuller GBIF information for another 60 seconds; then the card disappears and the task stays open. The server builds both stages from the stored observations in one `GET /api/my/tasks/{id}/help` call; the browser runs the timer. When the tasks are created, the server also stores the Lithuanian species names (from GBIF) and an allowed photo in the copy of the observation. The observation card becomes compact and gets a collapsible block “Šaltinis ir licencija”.
+A student presses “Pagalba” in a GBIF task and gets a hint card with a 60-second timer, then fuller GBIF information that stays until the answer is submitted or the task is left. The server builds both stages from the stored observations in one `GET /api/my/tasks/{id}/help` call; the browser runs the timer. When the tasks are created, the server also stores the Lithuanian species names (from GBIF) and an allowed photo in the copy of the observation. The observation card becomes compact and gets a collapsible block “Šaltinis ir licencija”.
 
 ## Technical Context
 
@@ -45,7 +45,7 @@ A student presses “Pagalba” in a GBIF task and gets a hint card for 60 secon
   - `Services/ServiceCollectionExtensions.cs` – registers the new services.
 - Frontend:
   - `types/help.ts`, `api/studentTaskApi.ts` – types and the call `getTaskHelp`.
-  - `hooks/useHelpTimer.ts` – the stage (hidden, first, second) and the remaining seconds from the start time; `start`, `close`; clears the interval on unmount.
+  - `hooks/useHelpTimer.ts` – whether the card is open, the stage (first, second) and the remaining seconds of the first stage from the start time; `show` (starts the time once, then only opens the card), `close` (the time keeps counting); clears the interval on unmount. `HelpSection` is created with `key={task.id}`, so the state is not carried to another task.
   - `components/helpSection.tsx` – the button, the loading and error state, the card and the source block; keeps the loaded help while the page is open.
   - `components/hintCard.tsx` – the yellow card: the stage, the content, the remaining time, the progress bar and the close button; the photo falls back to the text when it cannot be loaded.
   - `components/sourceBlock.tsx` – the collapsed block “Šaltinis ir licencija”.
@@ -75,7 +75,7 @@ A student presses “Pagalba” in a GBIF task and gets a hint card for 60 secon
 - Unit tests (`TaskHintBuilder`): the four task types, both stages; a text hint when the name and photo are missing; a stage is never empty; the answer, the GBIF class and the photo title are not in the response; an old observation (no name, no photo) gives text hints.
 - Unit tests (`TaskHelpService`): the counts for the options of a common species task and for both seasons; a locked group gives `Locked`; another class gives `NotFound`; a task without an observation gives `NotFound`.
 - Integration tests: a student gets 200 for each task type; a task of a locked group gives 403; a task of another class and a teacher’s task give 404; a teacher and an administrator get 403; a visitor gets 401; the JSON has no correct answer, no GBIF class and no photo title; a protected species has no coordinates; the help makes no GBIF request; the creation of GBIF tasks stores the names and the photo.
-- Frontend tests: `useHelpTimer` (fake timers: first stage, second stage, end after 120 seconds, close, repeated start, removed on unmount); `HelpSection` (the button, the first stage, the second stage, hidden after 120 seconds, closing, the second press, the button disabled while the card is shown, the entered answer kept, the warning always shown, the error with “Bandyti dar kartą”, no request before the press); `HintCard` (the photo, the photo error falls back to the text, the masked name); `SourceBlock` (collapsed, opened content, the photo link); `ObservationCard` (compact); `StudentTaskPage` (no button for a teacher’s task).
+- Frontend tests: `useHelpTimer` (fake timers: first stage, second stage that stays, close while the time keeps counting, open again, removed on unmount); `HelpSection` (the button, the first stage, the second stage, the second stage that stays, closing, the second press without a new request, the remaining time after opening again, the entered answer kept, the warning always shown, the error with “Bandyti dar kartą”, no request before the press); `HintCard` (the photo, the photo error falls back to the text, the masked name); `SourceBlock` (collapsed, opened content, the photo link); `ObservationCard` (compact); `StudentTaskPage` (no button for a teacher’s task).
 
 ## Technical Notes
 

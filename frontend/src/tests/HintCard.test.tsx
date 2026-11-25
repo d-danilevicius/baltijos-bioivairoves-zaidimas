@@ -67,6 +67,13 @@ describe('HintCard', () => {
     expect(screen.getByText('Verkių regioninis parkas')).toBeInTheDocument()
   })
 
+  it('does not show the time or the progress bar in the second stage', () => {
+    renderCard('second', 0)
+
+    expect(screen.queryByRole('progressbar')).not.toBeInTheDocument()
+    expect(screen.queryByText(timeLeft(0))).not.toBeInTheDocument()
+  })
+
   it('does not show the label of the last stage in the first stage', () => {
     renderCard('first')
 

@@ -28,7 +28,7 @@ Use the inventory to verify that required workflows have an interface and that r
 
 - **E05 Join a class.** The student enters a class code.
 
-- **E06 Task.** Shows a warning, an observation card with a collapsible block “Šaltinis ir licencija” (or the question of a teacher’s task), for a GBIF task the button “Pagalba” with a two-stage help card (60 + 60 seconds, a text hint, a name with hidden letters, a photo, then the data of the observation), and an answer and evidence form. Available only for an unlocked task of the student’s own class.
+- **E06 Task.** Shows a warning, an observation card with a collapsible block “Šaltinis ir licencija” (or the question of a teacher’s task), for a GBIF task the button “Pagalba” with a two-stage help card (a 60-second timer for the first stage, then the second stage stays; a text hint, a name with hidden letters, a photo, then the data of the observation), and an answer and evidence form. Available only for an unlocked task of the student’s own class.
 
 - **E07 Task result.** Shows the points, the correct answer and the data submitted by the student, and allows repeating the task or moving on.
 

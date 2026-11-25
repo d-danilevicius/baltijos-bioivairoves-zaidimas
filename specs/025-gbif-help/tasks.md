@@ -27,7 +27,7 @@ Do the tasks in order. Each phase depends on the previous one. Tests are written
 - [x] T013 [US1] [US2] Integration tests of `GET /api/my/tasks/{id}/help`: 200 for each task type, 403 locked, 404 other class and teacher’s task, 403 teacher and administrator, 401 visitor, no answer or GBIF class in the JSON, protected species without coordinates, no GBIF request – `backend/tests/Project.IntegrationTests/Help/HelpEndpointTests.cs`
 - [x] T014 [US3] [US4] Integration test: the creation of GBIF tasks stores the names and the photo – `backend/tests/Project.IntegrationTests/Gbif/`
 - [x] T015 [US1] Frontend tests of `useHelpTimer` with fake timers – `frontend/src/tests/useHelpTimer.test.ts`
-- [x] T016 [US1] [US2] Frontend tests of `HelpSection` and `HintCard`: button, first and second stage, end after 120 seconds, close, second press, entered answer kept, warning always shown, error with retry, no request before the press, photo error – `frontend/src/tests/HelpSection.test.tsx`, `HintCard.test.tsx`
+- [x] T016 [US1] [US2] Frontend tests of `HelpSection` and `HintCard`: button, first and second stage, the second stage that stays, close, second press without a new request, remaining time after opening again, entered answer kept, warning always shown, error with retry, no request before the press, photo error – `frontend/src/tests/HelpSection.test.tsx`, `HintCard.test.tsx`
 - [x] T017 [US4] Frontend tests of `SourceBlock` and the compact `ObservationCard` – `frontend/src/tests/SourceBlock.test.tsx`, `frontend/src/tests/ObservationCard.test.tsx`
 - [x] T018 [US1] Frontend test: no help button in a teacher’s task – `frontend/src/tests/StudentTaskPage.test.tsx`
 
