@@ -28,7 +28,7 @@ Use the inventory to verify that required workflows have an interface and that r
 
 - **E05 Join a class.** The student enters a class code.
 
-- **E06 Task.** Shows a warning, an observation card (or the question of a teacher’s task) and an answer and evidence form. Available only for an unlocked task of the student’s own class.
+- **E06 Task.** Shows a warning, an observation card with a collapsible block “Šaltinis ir licencija” (or the question of a teacher’s task), for a GBIF task the button “Pagalba” with a two-stage help card (60 + 60 seconds, a text hint, a name with hidden letters, a photo, then the data of the observation), and an answer and evidence form. Available only for an unlocked task of the student’s own class.
 
 - **E07 Task result.** Shows the points, the correct answer and the data submitted by the student, and allows repeating the task or moving on.
 
@@ -714,7 +714,7 @@ Do not silently add product functionality only through a design mock-up.
 
 - **Join a class (E05):** FR-016, FR-017, FR-053, VT-025, VT-029, VT-030
 
-- **Task (E06):** FR-038–FR-040, FR-043–FR-047, FR-053, VT-015, VT-019–VT-021, VT-030
+- **Task (E06):** FR-038–FR-040, FR-043–FR-047, FR-053, FR-060–FR-064, VT-015, VT-019–VT-021, VT-030–VT-033
 
 - **Task result (E07):** FR-041, FR-042, FR-044, FR-048, FR-051, VT-014–VT-017, VT-019, NFR-015, NFR-018
 

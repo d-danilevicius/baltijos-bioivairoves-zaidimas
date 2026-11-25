@@ -49,6 +49,6 @@ Do the tasks in order. Each phase depends on the previous one. Tests are written
 ## Verification (depends on: Implementation)
 
 - [x] T031 Run `dotnet build backend/Project.slnx`, `dotnet test backend/Project.slnx`, `dotnet format` check, `npm run lint`, `npm run format:check` (only on the changed files), `npm test` and `npm run build`
-- [ ] T032 Update `docs/requirements.md` (FR-060–FR-064, VT-031–VT-033, the wording of FR-043, NFR-021), `docs/ux.md` (E06), `docs/architecture.md` (the feature, the endpoint, the entity), README (the endpoint, the migration, `Gbif:PhotoHosts`) and check the OpenAPI document
+- [x] T032 Update `docs/requirements.md` (FR-060–FR-064, VT-031–VT-033, the wording of FR-043, NFR-021), `docs/ux.md` (E06), `docs/architecture.md` (the feature, the endpoint, the entity), README (the endpoint, the migration, `Gbif:PhotoHosts`) and check the OpenAPI document
 - [ ] T033 Open E06 in the browser for the four task types (the first and the second stage, the end of the help, closing, the second press, the entered answer kept, the photo and the text hint, the source block) and take the screenshots
 - [ ] T034 Review `git diff` and open the Pull Request with screenshots and the separate AI review evidence

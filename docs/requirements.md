@@ -316,7 +316,7 @@ User interface texts are in Lithuanian (NFR-011). Where a requirement quotes an 
 
 - **FR-042:** The system MUST unlock the next difficulty group when the student reaches the share of points set by VT-014.
 
-- **FR-043:** The system MUST show on each observation card the label “Patvirtintas GBIF stebėjimas” (Confirmed GBIF observation), the dataset name, the licence and a link to the GBIF record.
+- **FR-043:** The system MUST show on each observation card the label “Patvirtintas GBIF stebėjimas” (Confirmed GBIF observation), the dataset name, the licence and a link to the GBIF record; the dataset name, the licence and the link are shown in a collapsible block “Šaltinis ir licencija” (Source and licence) of the card (FR-064).
 
 - **FR-044:** The system MUST label data submitted by students “Mokinio pateikti duomenys” (Student-submitted data) and never show them as confirmed observations.
 
@@ -325,6 +325,18 @@ User interface texts are in Lithuanian (NFR-011). Where a requirement quotes an 
 - **FR-046:** The system MUST NOT show a student the exact coordinates of an observation of a protected species (VT-020).
 
 - **FR-047:** The system MUST NOT create tasks that require collecting, touching or disturbing organisms (VT-021).
+
+**GBIF help**
+
+- **FR-060:** The system MUST show the button “Pagalba” (Help) in every GBIF task; pressing it MUST show a help card with a first stage of 60 seconds and a second stage of another 60 seconds, then hide the card while the task stays active (VT-031).
+
+- **FR-061:** The help MUST be made from the stored observations of the class, MUST NOT start a new GBIF search, MUST NOT change the points (VT-016) and MUST NOT reveal the correct answer.
+
+- **FR-062:** All student-facing content of a GBIF task (questions, answer options, species names where they are known, hints, seasons, months, buttons, messages, field labels) MUST be in Lithuanian; a Lithuanian species name MUST come from GBIF and MUST NOT be invented.
+
+- **FR-063:** The system MUST show a photo of an observation only if its licence and address are allowed (VT-032) and MUST show the licence and the source of the photo.
+
+- **FR-064:** The system MUST show the dataset name, the licence and the link to the GBIF record in a collapsible block “Šaltinis ir licencija” (Source and licence) of the observation card.
 
 **Progress and results**
 
@@ -412,7 +424,7 @@ Consider security, usability, performance, maintainability, accessibility, relia
 
 - **NFR-020:** If GBIF does not respond within 10 seconds or returns an error, the system MUST show the teacher an error message with a button “Bandyti dar kartą” (Try again) and MUST NOT create incomplete tasks.
 
-- **NFR-021:** The system MUST store a copy of the GBIF observations used for tasks, so that the tasks do not change when GBIF data change.
+- **NFR-021:** The system MUST store a copy of the GBIF observations used for tasks, so that the tasks do not change when GBIF data change. The copy includes the Lithuanian name of the species and the photo data used by the help.
 
 **Compatibility**
 
@@ -515,6 +527,12 @@ Use clear statements that identify who or what is affected by the rule.
 - **VT-029:** The user is asked for confirmation before these actions: deleting a class, deleting a teacher’s task, removing a student from a class, changing a student’s class, blocking an account, deleting an account, leaving an unfinished task.
 
 - **VT-030:** Email – up to 254 characters. Username – 3–30 characters (letters, digits, “\_”). Class name – 1–50 characters. Class code – 6 uppercase letters (A–Z) or digits; when entered, lowercase letters are converted to uppercase and spaces are removed. Evidence text – up to 500 characters. Photo – JPEG or PNG format, up to 5 MB, at most 3 per answer.
+
+- **VT-031:** The help has a first stage of 60 seconds and a second stage of 60 seconds. The time starts when the student presses “Pagalba”; the help can be started again after it ended or was closed.
+
+- **VT-032:** A photo is used only if its address is https from an allowed host and its licence is CC0, CC BY or CC BY-NC. The author name is not stored; the licence and the link to the source page of the photo are shown.
+
+- **VT-033:** Hidden letters: the first letter of each word and all other characters stay; the letters with index 1, 4, 7… of a word are replaced by “_”; the result is always the same for the same name.
 
 ## 10. Identify Main Data Entities
 

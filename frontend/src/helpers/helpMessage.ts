@@ -1,4 +1,4 @@
-export const helpButton = 'Gauti pagalbą'
+export const helpButton = 'Pagalba'
 export const closeHelp = 'Uždaryti pagalbą'
 export const helpError = 'Nepavyko gauti pagalbos. Bandykite dar kartą.'
 
