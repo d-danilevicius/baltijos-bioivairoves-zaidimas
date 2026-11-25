@@ -51,6 +51,8 @@ internal sealed class ClassTestClient
 
     public Task<HttpResponseMessage> GetMyTaskAsync(string taskId) => _client.GetAsync($"/api/my/tasks/{taskId}");
 
+    public Task<HttpResponseMessage> GetTaskHelpAsync(string taskId) => _client.GetAsync($"/api/my/tasks/{taskId}/help");
+
     public Task<HttpResponseMessage> CreateGbifTasksAsync(string id, object body) =>
         SendAsync(HttpMethod.Post, $"/api/classes/{id}/gbif-tasks", body);
 

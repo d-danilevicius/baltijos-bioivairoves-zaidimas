@@ -5,6 +5,7 @@ import { getCurrentUser } from '../api/authApi'
 import { getMyTask } from '../api/studentTaskApi'
 import App from '../app'
 import { taskTypeLabels } from '../helpers/gbifTaskMessage'
+import { helpButton } from '../helpers/helpMessage'
 import { hadSession, markSessionStarted } from '../helpers/sessionMarker'
 import { accessDenied, pageNotFound, retry, serverError, sessionExpired } from '../helpers/stateMessage'
 import {
@@ -19,7 +20,7 @@ import {
 import StudentTaskPage from '../pages/StudentTaskPage'
 import type { ObservationCard, StudentTaskDetails } from '../types/studentTaskDetails'
 
-vi.mock('../api/studentTaskApi', () => ({ getMyTask: vi.fn(), getMyTasks: vi.fn() }))
+vi.mock('../api/studentTaskApi', () => ({ getMyTask: vi.fn(), getMyTasks: vi.fn(), getTaskHelp: vi.fn() }))
 vi.mock('../api/authApi', () => ({ getCurrentUser: vi.fn(), loginUser: vi.fn() }))
 
 const card: ObservationCard = {
@@ -101,7 +102,7 @@ describe('StudentTaskPage', () => {
     expect(screen.getByText('Paprastoji lapė')).toBeInTheDocument()
   })
 
-  it('shows the observation card with the label, the dataset, the licence and the link', async () => {
+  it('shows the observation card with the label and the source block with the dataset, the licence and the link', async () => {
     vi.mocked(getMyTask).mockResolvedValue({ status: 200, body: gbifTask })
     renderPage()
 
@@ -110,7 +111,7 @@ describe('StudentTaskPage', () => {
     expect(screen.getByText('iNaturalist')).toBeInTheDocument()
     expect(screen.getByText(licenceCaption)).toBeInTheDocument()
     expect(screen.getByText('CC_BY_4_0')).toBeInTheDocument()
-    const link = screen.getByRole('link', { name: gbifRecordCaption })
+    const link = screen.getByRole('link', { name: gbifRecordCaption, hidden: true })
     expect(link).toHaveAttribute('href', 'https://www.gbif.org/occurrence/4242')
     expect(link).toHaveAttribute('target', '_blank')
     expect(link).toHaveAttribute('rel', expect.stringContaining('noopener'))
@@ -138,6 +139,21 @@ describe('StudentTaskPage', () => {
     expect(screen.queryByText(/55\.123456/)).not.toBeInTheDocument()
   })
 
+  it('shows the help button for a GBIF task', async () => {
+    vi.mocked(getMyTask).mockResolvedValue({ status: 200, body: gbifTask })
+    renderPage()
+
+    expect(await screen.findByRole('button', { name: helpButton })).toBeInTheDocument()
+  })
+
+  it('does not show the help button for a teacher task', async () => {
+    vi.mocked(getMyTask).mockResolvedValue({ status: 200, body: teacherTask })
+    renderPage()
+
+    await screen.findByText(teacherTask.question)
+    expect(screen.queryByRole('button', { name: helpButton })).not.toBeInTheDocument()
+  })
+
   it('shows the title, the question and the label of a teacher task without the observation card', async () => {
     vi.mocked(getMyTask).mockResolvedValue({ status: 200, body: teacherTask })
     renderPage()
@@ -147,7 +163,7 @@ describe('StudentTaskPage', () => {
     expect(screen.getByText(teacherTask.question)).toBeInTheDocument()
     expect(screen.getByText(taskWarning)).toBeInTheDocument()
     expect(screen.queryByText('Patvirtintas GBIF stebėjimas')).not.toBeInTheDocument()
-    expect(screen.queryByRole('link', { name: gbifRecordCaption })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: gbifRecordCaption, hidden: true })).not.toBeInTheDocument()
   })
 
   it('shows the page not found when loading returns 404', async () => {
