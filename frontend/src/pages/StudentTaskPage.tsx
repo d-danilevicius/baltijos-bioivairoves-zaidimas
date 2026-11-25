@@ -5,10 +5,12 @@ import AnswerForm, { type RejectedStatus } from '../components/answerForm'
 import Card from '../components/card'
 import ConfirmDialog from '../components/confirmDialog'
 import ErrorState from '../components/errorState'
+import HelpSection from '../components/helpSection'
 import LoadingState from '../components/loadingState'
 import ObservationCard from '../components/observationCard'
 import PageLayout from '../components/pageLayout'
 import SessionExpiredRedirect from '../components/sessionExpiredRedirect'
+import SourceBlock from '../components/sourceBlock'
 import SubmissionResult from '../components/submissionResult'
 import { taskTypeLabels } from '../helpers/gbifTaskMessage'
 import { HttpStatus } from '../helpers/httpStatus'
@@ -16,6 +18,7 @@ import { studentLinks } from '../helpers/navigationLink'
 import { useLeaveConfirmation } from '../hooks/useLeaveConfirmation'
 import { leaveCancel, leaveConfirm, leaveMessage } from '../helpers/submissionMessage'
 import { taskWarning } from '../helpers/taskScreenMessage'
+import type { TaskHelp } from '../types/help'
 import type { Submission } from '../types/submission'
 import type { StudentTaskDetails } from '../types/studentTaskDetails'
 import AccessDeniedPage from './AccessDeniedPage'
@@ -87,13 +90,20 @@ function StudentTaskScreen({ id }: { id: string }) {
 function TaskContent({ task, onRejected }: { task: StudentTaskDetails; onRejected: (status: RejectedStatus) => void }) {
   const [submission, setSubmission] = useState<Submission | null>(task.submission)
   const [dirty, setDirty] = useState(false)
+  const [help, setHelp] = useState<TaskHelp | null>(null)
   const leave = useLeaveConfirmation(dirty && submission === null)
 
   return (
     <Card title={task.title ?? taskTypeLabels[task.type]} size="wide">
       <p className="mb-2 font-semibold">{task.label}</p>
       <p className="mb-4 rounded border-l-4 border-accent bg-white p-2">{taskWarning}</p>
-      {task.observation && <ObservationCard card={task.observation} />}
+      {task.observation && (
+        <>
+          <ObservationCard card={task.observation} />
+          <SourceBlock card={task.observation} photoSourceUrl={help?.firstStage.photo?.sourceUrl ?? null} />
+          <HelpSection taskId={task.id} onRejected={onRejected} onHelpChange={setHelp} />
+        </>
+      )}
       <p className="mb-2">{task.question}</p>
       {submission ? (
         <SubmissionResult submission={submission} />

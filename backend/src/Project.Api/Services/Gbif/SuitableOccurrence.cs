@@ -1,4 +1,5 @@
 using Project.Api.Entities;
+using Project.Api.Integrations.Gbif;
 
 namespace Project.Api.Services;
 
@@ -14,10 +15,12 @@ public record SuitableOccurrence(
     DateOnly? EventDate,
     string? DatasetName,
     string? License,
-    string? IucnCategory)
+    string? IucnCategory,
+    long? SpeciesKey = null,
+    GbifPhoto? Photo = null)
 {
     // NFR-021: the copy of the observation stored for the class
-    public Observation ToObservation(Guid classId, Season season) => new()
+    public Observation ToObservation(Guid classId, Season season, GbifPhoto? photo = null) => new()
     {
         Id = Guid.NewGuid(),
         ClassId = classId,
@@ -32,6 +35,10 @@ public record SuitableOccurrence(
         DatasetName = DatasetName,
         License = License,
         IucnCategory = IucnCategory,
-        Season = season
+        Season = season,
+        SpeciesKey = SpeciesKey,
+        PhotoUrl = photo?.Url,
+        PhotoLicense = photo?.License,
+        PhotoSourceUrl = photo?.SourceUrl
     };
 }

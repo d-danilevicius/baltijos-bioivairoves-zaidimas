@@ -13,13 +13,16 @@ public class StudentTaskController : ControllerBase
 {
     private readonly IStudentTaskService _studentTaskService;
     private readonly IStudentTaskDetailsService _studentTaskDetailsService;
+    private readonly ITaskHelpService _taskHelpService;
 
     public StudentTaskController(
         IStudentTaskService studentTaskService,
-        IStudentTaskDetailsService studentTaskDetailsService)
+        IStudentTaskDetailsService studentTaskDetailsService,
+        ITaskHelpService taskHelpService)
     {
         _studentTaskService = studentTaskService;
         _studentTaskDetailsService = studentTaskDetailsService;
+        _taskHelpService = taskHelpService;
     }
 
     [HttpGet]
@@ -45,6 +48,24 @@ public class StudentTaskController : ControllerBase
         return result.Outcome switch
         {
             StudentTaskDetailsOutcome.Found => Ok(result.Task),
+            StudentTaskDetailsOutcome.Locked => Forbid(),
+            _ => NotFound()
+        };
+    }
+
+    // FR-060: the two-stage help of a GBIF task; a teacher's task has none
+    [HttpGet("{id:guid}/help")]
+    [ProducesResponseType(typeof(HelpResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> GetMyTaskHelp(Guid id)
+    {
+        var result = await _taskHelpService.GetAsync(User.GetRequiredUserId(), id, HttpContext.RequestAborted);
+
+        return result.Outcome switch
+        {
+            StudentTaskDetailsOutcome.Found => Ok(result.Help),
             StudentTaskDetailsOutcome.Locked => Forbid(),
             _ => NotFound()
         };

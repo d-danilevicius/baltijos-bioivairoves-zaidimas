@@ -27,13 +27,37 @@ public static class GbifOccurrenceParser
         ReadDate(item, "eventDate"),
         ReadString(item, "datasetName"),
         ReadString(item, "license"),
-        ReadString(item, "iucnRedListCategory"));
+        ReadString(item, "iucnRedListCategory"),
+        ReadInteger(item, "speciesKey"),
+        ReadPhoto(item));
 
     private static string? ReadString(JsonElement item, string name) =>
         item.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String ? value.GetString() : null;
 
     private static double? ReadNumber(JsonElement item, string name) =>
         item.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.Number ? value.GetDouble() : null;
+
+    private static long? ReadInteger(JsonElement item, string name) =>
+        item.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.Number && value.TryGetInt64(out var number)
+            ? number
+            : null;
+
+    // The first still image that has an address
+    private static GbifPhoto? ReadPhoto(JsonElement item)
+    {
+        if (!item.TryGetProperty("media", out var media) || media.ValueKind != JsonValueKind.Array)
+        {
+            return null;
+        }
+
+        return media.EnumerateArray()
+            .Where(entry => ReadString(entry, "type") == "StillImage")
+            .Select(entry => new GbifPhoto(
+                ReadString(entry, "identifier") ?? string.Empty,
+                ReadString(entry, "license"),
+                ReadString(entry, "references")))
+            .FirstOrDefault(photo => photo.Url.Length > 0);
+    }
 
     // GBIF gives a date, a date with time or a range; the first ten characters are the date
     private static DateOnly? ReadDate(JsonElement item, string name)

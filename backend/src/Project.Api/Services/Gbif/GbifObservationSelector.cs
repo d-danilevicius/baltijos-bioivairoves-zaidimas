@@ -39,6 +39,8 @@ public static class GbifObservationSelector
             occurrence.EventDate,
             occurrence.DatasetName,
             occurrence.License,
-            occurrence.IucnCategory);
+            occurrence.IucnCategory,
+            occurrence.SpeciesKey,
+            occurrence.Photo);
     }
 }

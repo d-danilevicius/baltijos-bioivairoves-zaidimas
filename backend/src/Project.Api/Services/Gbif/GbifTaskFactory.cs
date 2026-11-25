@@ -28,9 +28,11 @@ public class GbifTaskFactory
 
     private IEnumerable<ClassTask> CreateRecognitionTasks(Guid classId, IReadOnlyList<Observation> observations)
     {
+        // A group without a Lithuanian name is not used, so the student never sees a Latin class name
         var withGroup = observations
-            .Where(o => !string.IsNullOrWhiteSpace(o.GbifClass))
-            .Select(o => (Observation: o, Group: SpeciesGroupName.For(o.GbifClass ?? string.Empty)))
+            .Select(o => (Observation: o, Found: SpeciesGroupName.TryGet(o.GbifClass ?? string.Empty, out var groupName), Group: groupName))
+            .Where(o => o.Found)
+            .Select(o => (o.Observation, o.Group))
             .ToList();
         var groups = withGroup.Select(o => o.Group).Distinct().ToList();
         // FR-027: the options are one correct group and three others

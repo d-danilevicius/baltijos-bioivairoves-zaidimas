@@ -16,6 +16,8 @@ public class GbifTaskService : IGbifTaskService
     private readonly TimeSpan _gbifTimeout;
     private readonly GbifTaskFactory _taskFactory;
     private readonly SeasonalTaskFactory _seasonalTaskFactory;
+    private readonly ILithuanianNameService _nameService;
+    private readonly PhotoPolicy _photoPolicy;
     private readonly ILogger<GbifTaskService> _logger;
 
     public GbifTaskService(
@@ -24,6 +26,8 @@ public class GbifTaskService : IGbifTaskService
         IOptions<GbifOptions> gbifOptions,
         GbifTaskFactory taskFactory,
         SeasonalTaskFactory seasonalTaskFactory,
+        ILithuanianNameService nameService,
+        PhotoPolicy photoPolicy,
         ILogger<GbifTaskService> logger)
     {
         _dbContext = dbContext;
@@ -31,6 +35,8 @@ public class GbifTaskService : IGbifTaskService
         _gbifTimeout = TimeSpan.FromSeconds(gbifOptions.Value.TimeoutSeconds);
         _taskFactory = taskFactory;
         _seasonalTaskFactory = seasonalTaskFactory;
+        _nameService = nameService;
+        _photoPolicy = photoPolicy;
         _logger = logger;
     }
 
@@ -59,7 +65,11 @@ public class GbifTaskService : IGbifTaskService
             return GbifTaskResult.Failed(GbifTaskOutcome.AlreadyCreated);
         }
 
-        var observations = await LoadObservationsAsync(classId, latitude, longitude, season, cancellationToken);
+        // NFR-020: one time limit for the GBIF searches and the Lithuanian names together
+        using var timeLimit = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        timeLimit.CancelAfter(_gbifTimeout);
+
+        var observations = await LoadObservationsAsync(classId, latitude, longitude, season, timeLimit.Token, cancellationToken);
         if (observations is null)
         {
             return GbifTaskResult.Failed(GbifTaskOutcome.GbifUnavailable);
@@ -71,6 +81,8 @@ public class GbifTaskService : IGbifTaskService
             return GbifTaskResult.Failed(GbifTaskOutcome.TooFewObservations);
         }
 
+        await _nameService.FillAsync(observations.All, tasks, timeLimit.Token);
+
         return await SaveAsync(schoolClass, latitude, longitude, season, observations, tasks, cancellationToken);
     }
 
@@ -80,17 +92,14 @@ public class GbifTaskService : IGbifTaskService
         double latitude,
         double longitude,
         Season season,
+        CancellationToken timeLimitToken,
         CancellationToken cancellationToken)
     {
-        // One time limit for both GBIF requests together
-        using var timeLimit = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        timeLimit.CancelAfter(_gbifTimeout);
-
         try
         {
             // One request after another: parallel requests made GBIF answer 429 (Too Many Requests)
-            var chosen = await _gbifClient.SearchAsync(latitude, longitude, GbifObservationSelector.MaxDistanceKm, season, timeLimit.Token);
-            var opposite = await _gbifClient.SearchAsync(latitude, longitude, GbifObservationSelector.MaxDistanceKm, season.Opposite(), timeLimit.Token);
+            var chosen = await _gbifClient.SearchAsync(latitude, longitude, GbifObservationSelector.MaxDistanceKm, season, timeLimitToken);
+            var opposite = await _gbifClient.SearchAsync(latitude, longitude, GbifObservationSelector.MaxDistanceKm, season.Opposite(), timeLimitToken);
 
             return new GbifObservations(
                 ToObservations(chosen, latitude, longitude, classId, season),
@@ -108,14 +117,14 @@ public class GbifTaskService : IGbifTaskService
         }
     }
 
-    private static List<Observation> ToObservations(
+    private List<Observation> ToObservations(
         IEnumerable<GbifOccurrence> occurrences,
         double latitude,
         double longitude,
         Guid classId,
         Season season) =>
         GbifObservationSelector.Select(occurrences, latitude, longitude)
-            .Select(o => o.ToObservation(classId, season))
+            .Select(o => o.ToObservation(classId, season, _photoPolicy.Approve(o.Photo)))
             .ToList();
 
     private List<ClassTask> CreateTasks(Guid classId, Season season, GbifObservations observations)
@@ -161,5 +170,8 @@ public class GbifTaskService : IGbifTaskService
         exception is DbUpdateConcurrencyException
         || exception.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation, ConstraintName: ObservationIndexName };
 
-    private sealed record GbifObservations(List<Observation> Chosen, List<Observation> Opposite);
+    private sealed record GbifObservations(List<Observation> Chosen, List<Observation> Opposite)
+    {
+        public IReadOnlyList<Observation> All => Chosen.Concat(Opposite).ToList();
+    }
 }
