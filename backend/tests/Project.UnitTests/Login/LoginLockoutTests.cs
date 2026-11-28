@@ -91,7 +91,7 @@ public class LoginLockoutTests
 
         Assert.Equal(LoginOutcome.InvalidCredentials, unknown.Outcome);
         Assert.Equal(unknown.Outcome, wrong.Outcome);
-        Assert.Equal(unknown.Response, wrong.Response);
+        Assert.Equal(unknown.User, wrong.User);
     }
 
     [Fact]

@@ -50,7 +50,15 @@ public class LoginService : ILoginService
             return LoginResult.InvalidCredentials();
         }
 
-        var check = await _signInManager.CheckPasswordSignInAsync(user, password, lockoutOnFailure: false);
+        // FR-001: five wrong passwords lock the account (Identity lockout); the answer stays the same as for a wrong password
+        var check = await _signInManager.CheckPasswordSignInAsync(user, password, lockoutOnFailure: true);
+        if (check.IsLockedOut)
+        {
+            await _actionLogWriter.WriteAsync(user.Id, ActionName.Login.LockedOut, occurred, cancellationToken);
+            _logger.LogInformation("Login rejected for locked out user {UserId}", user.Id);
+            return LoginResult.InvalidCredentials();
+        }
+
         if (!check.Succeeded)
         {
             await _actionLogWriter.WriteAsync(user.Id, ActionName.Login.Failed, occurred, cancellationToken);
