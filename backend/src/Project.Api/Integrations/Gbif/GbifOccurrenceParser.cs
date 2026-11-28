@@ -29,7 +29,7 @@ public static class GbifOccurrenceParser
         ReadString(item, "license"),
         ReadString(item, "iucnRedListCategory"),
         ReadInteger(item, "speciesKey"),
-        ReadPhoto(item));
+        ReadPhotos(item));
 
     private static string? ReadString(JsonElement item, string name) =>
         item.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String ? value.GetString() : null;
@@ -42,8 +42,8 @@ public static class GbifOccurrenceParser
             ? number
             : null;
 
-    // The first still image that has an address
-    private static GbifPhoto? ReadPhoto(JsonElement item)
+    // All still images that have an address, in the order of GBIF; the photo policy chooses among them
+    private static List<GbifPhoto>? ReadPhotos(JsonElement item)
     {
         if (!item.TryGetProperty("media", out var media) || media.ValueKind != JsonValueKind.Array)
         {
@@ -56,7 +56,8 @@ public static class GbifOccurrenceParser
                 ReadString(entry, "identifier") ?? string.Empty,
                 ReadString(entry, "license"),
                 ReadString(entry, "references")))
-            .FirstOrDefault(photo => photo.Url.Length > 0);
+            .Where(photo => photo.Url.Length > 0)
+            .ToList();
     }
 
     // GBIF gives a date, a date with time or a range; the first ten characters are the date

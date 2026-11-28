@@ -14,4 +14,4 @@ public record GbifOccurrence(
     string? License,
     string? IucnCategory,
     long? SpeciesKey = null,
-    GbifPhoto? Photo = null);
+    IReadOnlyList<GbifPhoto>? Photos = null);

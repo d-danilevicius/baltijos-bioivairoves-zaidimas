@@ -40,16 +40,15 @@ public class GbifOccurrenceParserTests
             }
             """);
 
-        var photo = Assert.Single(GbifOccurrenceParser.Parse(json)).Photo;
+        var photo = Assert.Single(Assert.Single(GbifOccurrenceParser.Parse(json)).Photos!);
 
-        Assert.NotNull(photo);
         Assert.Equal("https://photos.example.org/photos/1.jpg", photo.Url);
         Assert.Equal("http://creativecommons.org/licenses/by-nc/4.0/", photo.License);
         Assert.Equal("https://example.org/photos/1", photo.SourceUrl);
     }
 
     [Fact]
-    public void Parse_WithSeveralMediaItems_TakesTheFirstStillImage()
+    public void Parse_WithSeveralMediaItems_ReadsAllStillImagesInTheirOrder()
     {
         var json = Results("""
             {
@@ -62,9 +61,9 @@ public class GbifOccurrenceParserTests
             }
             """);
 
-        var photo = Assert.Single(GbifOccurrenceParser.Parse(json)).Photo;
+        var photos = Assert.Single(GbifOccurrenceParser.Parse(json)).Photos!;
 
-        Assert.Equal("https://photos.example.org/first.jpg", photo!.Url);
+        Assert.Equal(["https://photos.example.org/first.jpg", "https://photos.example.org/second.jpg"], photos.Select(p => p.Url));
     }
 
     [Fact]
@@ -80,9 +79,9 @@ public class GbifOccurrenceParserTests
             }
             """);
 
-        var photo = Assert.Single(GbifOccurrenceParser.Parse(json)).Photo;
+        var photo = Assert.Single(Assert.Single(GbifOccurrenceParser.Parse(json)).Photos!);
 
-        Assert.Equal("https://photos.example.org/second.jpg", photo!.Url);
+        Assert.Equal("https://photos.example.org/second.jpg", photo.Url);
     }
 
     [Theory]
@@ -90,11 +89,11 @@ public class GbifOccurrenceParserTests
     [InlineData("""{ "key": 1, "media": [] }""")]
     [InlineData("""{ "key": 1, "media": [ { "type": "Sound", "identifier": "https://photos.example.org/a.mp3" } ] }""")]
     [InlineData("""{ "key": 1, "media": "none" }""")]
-    public void Parse_WithoutAStillImage_ReturnsNoPhoto(string occurrence)
+    public void Parse_WithoutAStillImage_ReturnsNoPhotos(string occurrence)
     {
         var result = Assert.Single(GbifOccurrenceParser.Parse(Results(occurrence)));
 
-        Assert.Null(result.Photo);
+        Assert.Empty(result.Photos ?? []);
     }
 
     [Fact]

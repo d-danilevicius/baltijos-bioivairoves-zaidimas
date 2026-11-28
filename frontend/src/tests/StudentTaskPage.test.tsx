@@ -167,6 +167,24 @@ describe('StudentTaskPage', () => {
     expect(screen.queryByRole('heading', { name: hintHeading })).not.toBeInTheDocument()
   })
 
+  it('does not show the help button when the task is already submitted', async () => {
+    const submission = {
+      id: 'sub-1',
+      taskId: 'task-1',
+      answer: 'Pilkoji pelėda',
+      evidence: 'Mačiau',
+      label: 'Mokinio pateikti duomenys',
+      submittedAtUtc: '2026-11-25T10:00:00Z',
+      points: 20,
+      correctAnswer: 'Pilkoji pelėda',
+    }
+    vi.mocked(getMyTask).mockResolvedValue({ status: 200, body: { ...gbifTask, submission } })
+    renderPage()
+
+    await screen.findByText(gbifTask.question)
+    expect(screen.queryByRole('button', { name: helpButton })).not.toBeInTheDocument()
+  })
+
   it('does not show the help button for a teacher task', async () => {
     vi.mocked(getMyTask).mockResolvedValue({ status: 200, body: teacherTask })
     renderPage()

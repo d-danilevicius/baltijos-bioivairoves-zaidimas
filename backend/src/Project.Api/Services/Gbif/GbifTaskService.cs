@@ -124,7 +124,7 @@ public class GbifTaskService : IGbifTaskService
         Guid classId,
         Season season) =>
         GbifObservationSelector.Select(occurrences, latitude, longitude)
-            .Select(o => o.ToObservation(classId, season, _photoPolicy.Approve(o.Photo)))
+            .Select(o => o.ToObservation(classId, season, _photoPolicy.ApproveFirst(o.Photos)))
             .ToList();
 
     private List<ClassTask> CreateTasks(Guid classId, Season season, GbifObservations observations)

@@ -17,7 +17,7 @@ public record SuitableOccurrence(
     string? License,
     string? IucnCategory,
     long? SpeciesKey = null,
-    GbifPhoto? Photo = null)
+    IReadOnlyList<GbifPhoto>? Photos = null)
 {
     // NFR-021: the copy of the observation stored for the class
     public Observation ToObservation(Guid classId, Season season, GbifPhoto? photo = null) => new()

@@ -66,7 +66,7 @@ public sealed class FakeGbifClient : IGbifClient
                 .Select(o => o with
                 {
                     SpeciesKey = SpeciesKeys[o.Species!],
-                    Photo = new GbifPhoto($"https://{photoHost}/photos/{o.Key}.jpg", "http://creativecommons.org/licenses/by-nc/4.0/", $"https://example.org/photos/{o.Key}")
+                    Photos = [new GbifPhoto($"https://{photoHost}/photos/{o.Key}.jpg", "http://creativecommons.org/licenses/by-nc/4.0/", $"https://example.org/photos/{o.Key}")]
                 })
                 .ToList();
         }

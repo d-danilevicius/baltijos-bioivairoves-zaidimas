@@ -324,7 +324,7 @@ public class GbifTaskServiceTests
         var classId = await AddClassAsync(db);
         var photo = new GbifPhoto($"https://{PhotoHost}/photos/1.jpg", "http://creativecommons.org/licenses/by-nc/4.0/", "https://example.org/photos/1");
         var occurrences = SummerOccurrences().Append(
-            new GbifOccurrence(8888, "Parus major", "Aves", "Paridae", Latitude, Longitude, "Place", new DateOnly(2025, 6, 2), "Dataset", "CC0_1_0", null, TitSpeciesKey, photo));
+            new GbifOccurrence(8888, "Parus major", "Aves", "Paridae", Latitude, Longitude, "Place", new DateOnly(2025, 6, 2), "Dataset", "CC0_1_0", null, TitSpeciesKey, [photo]));
         var client = new FakeGbifClient().With(Season.Summer, occurrences).With(Season.Winter, WinterOccurrences());
 
         await CreateService(db, client).CreateAsync(OwnerId, classId, Latitude, Longitude, Season.Summer, CancellationToken.None);
@@ -337,6 +337,27 @@ public class GbifTaskServiceTests
     }
 
     [Fact]
+    public async Task CreateAsync_WhenTheFirstPhotoIsNotAllowed_SavesTheFirstAllowedPhoto()
+    {
+        using var factory = await TestServiceFactory.CreateAsync();
+        using var scope = factory.ServiceProvider.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        var classId = await AddClassAsync(db);
+        var rejected = new GbifPhoto("http://" + PhotoHost + "/photos/http.jpg", "http://creativecommons.org/licenses/by-nc/4.0/", null);
+        var otherHost = new GbifPhoto("https://other.example.org/photos/2.jpg", "http://creativecommons.org/licenses/by-nc/4.0/", null);
+        var allowed = new GbifPhoto($"https://{PhotoHost}/photos/3.jpg", "http://creativecommons.org/licenses/by/4.0/", null);
+        var occurrences = SummerOccurrences().Append(
+            new GbifOccurrence(8888, "Parus major", "Aves", "Paridae", Latitude, Longitude, "Place", new DateOnly(2025, 6, 2), "Dataset", "CC0_1_0", null, TitSpeciesKey, [rejected, otherHost, allowed]));
+        var client = new FakeGbifClient().With(Season.Summer, occurrences).With(Season.Winter, WinterOccurrences());
+
+        await CreateService(db, client).CreateAsync(OwnerId, classId, Latitude, Longitude, Season.Summer, CancellationToken.None);
+
+        var stored = await db.Observations.AsNoTracking().SingleAsync(o => o.GbifKey == 8888);
+        Assert.Equal($"https://{PhotoHost}/photos/3.jpg", stored.PhotoUrl);
+        Assert.Equal("CC BY 4.0", stored.PhotoLicense);
+    }
+
+    [Fact]
     public async Task CreateAsync_WithAPhotoFromANotAllowedHost_SavesTheObservationWithoutThePhoto()
     {
         using var factory = await TestServiceFactory.CreateAsync();
@@ -345,7 +366,7 @@ public class GbifTaskServiceTests
         var classId = await AddClassAsync(db);
         var photo = new GbifPhoto("https://other.example.org/photos/1.jpg", "http://creativecommons.org/licenses/by-nc/4.0/", null);
         var occurrences = SummerOccurrences().Append(
-            new GbifOccurrence(8888, "Parus major", "Aves", "Paridae", Latitude, Longitude, "Place", new DateOnly(2025, 6, 2), "Dataset", "CC0_1_0", null, TitSpeciesKey, photo));
+            new GbifOccurrence(8888, "Parus major", "Aves", "Paridae", Latitude, Longitude, "Place", new DateOnly(2025, 6, 2), "Dataset", "CC0_1_0", null, TitSpeciesKey, [photo]));
         var client = new FakeGbifClient().With(Season.Summer, occurrences).With(Season.Winter, WinterOccurrences());
 
         await CreateService(db, client).CreateAsync(OwnerId, classId, Latitude, Longitude, Season.Summer, CancellationToken.None);
@@ -457,6 +478,6 @@ public class GbifTaskServiceTests
         long? speciesKey = null,
         GbifPhoto? photo = null) =>
         Enumerable.Range(0, count)
-            .Select(i => new GbifOccurrence(firstKey + i, species, gbifClass, "Family", latitude, Longitude, "Place", new DateOnly(2025, month, 10), "Dataset", "CC0_1_0", null, speciesKey, photo))
+            .Select(i => new GbifOccurrence(firstKey + i, species, gbifClass, "Family", latitude, Longitude, "Place", new DateOnly(2025, month, 10), "Dataset", "CC0_1_0", null, speciesKey, photo is null ? null : [photo]))
             .ToList();
 }

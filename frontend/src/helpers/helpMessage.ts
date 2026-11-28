@@ -1,6 +1,6 @@
 export const helpButton = 'Pagalba'
 export const closeHelp = 'Uždaryti pagalbą'
-export const helpError = 'Nepavyko gauti pagalbos. Bandykite dar kartą.'
+export const helpError = 'Nepavyko gauti užuominos. Bandykite dar kartą.'
 
 export const hintHeading = 'Užuomina'
 export const lastStageLabel = 'Paskutinė užuomina'

@@ -20,6 +20,10 @@ public class PhotoPolicy
         _hosts = options.Value.PhotoHosts;
     }
 
+    // The first photo that satisfies all rules; a rejected photo does not hide a later valid one
+    public GbifPhoto? ApproveFirst(IReadOnlyList<GbifPhoto>? photos) =>
+        photos?.Select(Approve).OfType<GbifPhoto>().FirstOrDefault();
+
     public GbifPhoto? Approve(GbifPhoto? photo)
     {
         if (photo is null || !IsAllowedAddress(photo.Url))

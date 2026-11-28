@@ -26,7 +26,7 @@ A student presses “Pagalba” in a GBIF task and gets a hint card with a 60-se
   - `Entities/Observation.cs` – new optional fields: `SpeciesKey`, `LithuanianName`, `PhotoUrl`, `PhotoLicense`, `PhotoSourceUrl`.
   - `Data/ApplicationDbContext.cs` – maximum lengths of the new fields.
   - `Integrations/Gbif/GbifPhoto.cs` – record `Url`, `License`, `SourceUrl`.
-  - `Integrations/Gbif/GbifOccurrence.cs`, `GbifOccurrenceParser.cs` – read `speciesKey` and the first still image of `media`.
+  - `Integrations/Gbif/GbifOccurrence.cs`, `GbifOccurrenceParser.cs` – read `speciesKey` and all still images of `media`; `PhotoPolicy.ApproveFirst` stores the first photo that satisfies all rules.
   - `Integrations/Gbif/GbifVernacularNameParser.cs` – takes the first Lithuanian (`lit`) name from the vernacular names response.
   - `Integrations/Gbif/IGbifClient.cs`, `GbifClient.cs` – new method `GetLithuanianNameAsync(speciesKey, cancellationToken)`; a failure is a `GbifUnavailableException` as in `SearchAsync`.
   - `Integrations/Gbif/GbifOptions.cs` – `PhotoHosts` (allowed https hosts); `appsettings.json` gets the host of the GBIF photos.
@@ -68,7 +68,7 @@ A student presses “Pagalba” in a GBIF task and gets a hint card with a 60-se
 - Unit tests (`NameMask`): the first letter of each word and the other characters stay; the letters with index 1, 4, 7… are replaced; the same name gives the same result; Lithuanian letters count as one letter; a short word.
 - Unit tests (`LithuanianText`, `SeasonName`): the date in words, the form of “stebėjimas” for 1, 2, 10, 11, 21.
 - Unit tests (`PhotoPolicy`): an allowed host and licence is approved; http, another host, a licence with “ND” or “SA” and a missing licence are rejected.
-- Unit tests (`GbifOccurrenceParser`, `GbifVernacularNameParser`, `GbifClient`): `speciesKey` and the first still image are read; a record without media is read; the first `lit` name is taken; no Lithuanian name gives null; a server error gives `GbifUnavailableException`.
+- Unit tests (`GbifOccurrenceParser`, `GbifVernacularNameParser`, `GbifClient`): `speciesKey` and all still images are read; the first allowed photo is chosen when an earlier one is rejected; a record without media is read; the first `lit` name is taken; no Lithuanian name gives null; a server error gives `GbifUnavailableException`.
 - Unit tests (`SuitableOccurrence`, `GbifTaskFactory`, `SeasonalTaskFactory`, `SpeciesGroupName`): the new fields are copied; a class without a Lithuanian group name is not used; the seasonal task keeps its options after the season names move.
 - Unit tests (`LithuanianNameService`): the names are set on all observations of the species; a species without a name stays empty; a failed request and the end of the time limit do not throw and leave the names empty; at most the species of the created tasks are requested.
 - Unit tests (`GbifTaskService`): the tasks are created when the name step fails; the searches and the names share one time limit; the names and the approved photo are saved.

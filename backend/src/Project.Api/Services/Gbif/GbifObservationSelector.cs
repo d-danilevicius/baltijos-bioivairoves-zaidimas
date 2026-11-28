@@ -41,6 +41,6 @@ public static class GbifObservationSelector
             occurrence.License,
             occurrence.IucnCategory,
             occurrence.SpeciesKey,
-            occurrence.Photo);
+            occurrence.Photos);
     }
 }

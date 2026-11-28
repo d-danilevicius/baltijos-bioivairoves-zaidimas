@@ -100,8 +100,12 @@ function TaskContent({ task, onRejected }: { task: StudentTaskDetails; onRejecte
       {task.observation && (
         <>
           <ObservationCard card={task.observation} />
-          <SourceBlock card={task.observation} photoSourceUrl={help?.firstStage.photo?.sourceUrl ?? null} />
-          <HelpSection key={task.id} taskId={task.id} onRejected={onRejected} onHelpChange={setHelp} />
+          <SourceBlock
+            card={task.observation}
+            photoSourceUrl={submission ? null : (help?.firstStage.photo?.sourceUrl ?? null)}
+          />
+          {/* The help is available until the answer is submitted */}
+          {!submission && <HelpSection key={task.id} taskId={task.id} onRejected={onRejected} onHelpChange={setHelp} />}
         </>
       )}
       <p className="mb-2">{task.question}</p>

@@ -12,6 +12,24 @@ public class PhotoPolicyTests
 
     private readonly PhotoPolicy _policy = new(Options.Create(new GbifOptions { PhotoHosts = [Host] }));
 
+    [Fact]
+    public void ApproveFirst_WhenTheFirstPhotoIsNotAllowed_ReturnsTheFirstAllowedPhoto()
+    {
+        var notAllowed = new GbifPhoto("http://" + Host + "/photos/1.jpg", ByNc, null);
+        var allowed = new GbifPhoto($"https://{Host}/photos/2.jpg", ByNc, null);
+
+        var approved = _policy.ApproveFirst([notAllowed, allowed]);
+
+        Assert.Equal(allowed.Url, approved?.Url);
+    }
+
+    [Fact]
+    public void ApproveFirst_WithoutPhotos_ReturnsNull()
+    {
+        Assert.Null(_policy.ApproveFirst(null));
+        Assert.Null(_policy.ApproveFirst([new GbifPhoto("https://other.example.org/1.jpg", ByNc, null)]));
+    }
+
     [Theory]
     [InlineData("http://creativecommons.org/licenses/by-nc/4.0/", "CC BY-NC 4.0")]
     [InlineData("https://creativecommons.org/licenses/by-nc/4.0/legalcode", "CC BY-NC 4.0")]
