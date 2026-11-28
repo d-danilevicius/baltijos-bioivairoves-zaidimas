@@ -4,8 +4,10 @@ using System.Security.Claims;
 using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Project.Api.DTOs.Requests;
 using Project.Api.DTOs.Responses;
+using Project.Api.Security;
 using Project.Api.Services;
 
 namespace Project.Api.Controllers;
@@ -28,9 +30,11 @@ public class AuthController : ControllerBase
     [HttpPost("register")]
     [AllowAnonymous]
     [IgnoreAntiforgeryToken]
+    [EnableRateLimiting(RateLimitPolicyNames.Register)]
     [ProducesResponseType(typeof(RegisteredUserResponse), StatusCodes.Status201Created)]
     [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status409Conflict)]
+    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status429TooManyRequests)]
     public async Task<IActionResult> Register([FromBody] RegisterRequest request)
     {
         var result = await _registrationService.RegisterAsync(request);
@@ -63,10 +67,12 @@ public class AuthController : ControllerBase
     [HttpPost("login")]
     [AllowAnonymous]
     [IgnoreAntiforgeryToken]
+    [EnableRateLimiting(RateLimitPolicyNames.Login)]
     [ProducesResponseType(typeof(LoggedInUserResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status429TooManyRequests)]
     public async Task<IActionResult> Login([FromBody] LoginRequest request)
     {
         var result = await _loginService.LoginAsync(request, HttpContext.RequestAborted);

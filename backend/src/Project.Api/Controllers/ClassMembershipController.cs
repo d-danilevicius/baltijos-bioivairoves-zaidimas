@@ -1,8 +1,10 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Project.Api.Authorization;
 using Project.Api.DTOs.Requests;
 using Project.Api.DTOs.Responses;
+using Project.Api.Security;
 using Project.Api.Services;
 
 namespace Project.Api.Controllers;
@@ -20,11 +22,13 @@ public class ClassMembershipController : ControllerBase
     }
 
     [HttpPost]
+    [EnableRateLimiting(RateLimitPolicyNames.JoinClass)]
     [ProducesResponseType(typeof(JoinClassResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status403Forbidden)]
     [ProducesResponseType(typeof(ClassChangeConfirmationResponse), StatusCodes.Status409Conflict)]
+    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status429TooManyRequests)]
     public async Task<IActionResult> Join([FromBody] JoinClassRequest request)
     {
         var result = await _membershipService.JoinAsync(User.GetRequiredUserId(), request, HttpContext.RequestAborted);

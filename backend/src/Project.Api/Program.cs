@@ -1,3 +1,4 @@
+using Project.Api.Security;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Microsoft.EntityFrameworkCore;
@@ -26,6 +27,7 @@ builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 builder.Services.AddProjectIdentity(builder.Configuration);
 builder.Services.AddApplicationServices();
 builder.Services.AddGbifClient(builder.Configuration);
+builder.Services.AddRequestLimits();
 
 // Antiforgery configuration
 builder.Services.AddCsrfProtection();
@@ -48,6 +50,7 @@ if (!app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 app.UseCors();
+app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();
