@@ -166,3 +166,4 @@ No unresolved clarification markers remain.
 - A separate rebus generator, a special result screen, changes of 014 and 016.
 - Validation of the month answer, the season label in the card, repeating a task (017).
 - Help for a teacher’s task, photos of students (015), results screens.
+- Known gap of feature 016: the seasonal comparison question can name a species that lives in the area all year (e.g. „Columba livia“), so its answer depends on the number of photographed observations, not on biology; the question also names the species only in Latin. Not changed by this feature.
