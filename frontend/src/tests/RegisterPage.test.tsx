@@ -4,6 +4,7 @@ import { MemoryRouter, Routes, Route } from 'react-router-dom'
 import RegisterPage from '../pages/RegisterPage'
 import LoginPage from '../pages/LoginPage'
 import * as api from '../api/authApi'
+import { tooManyRequests } from '../helpers/tooManyRequestsMessage'
 
 function renderWithRoutes() {
   return render(
@@ -67,6 +68,21 @@ describe('RegisterPage', () => {
     expect(await screen.findByText(/Šis el. pašto adresas jau užregistruotas./)).toBeInTheDocument()
     expect((screen.getByLabelText(/El. paštas/) as HTMLInputElement).value).toBe('a@b.com')
     expect((screen.getByLabelText(/Slaptažodis/) as HTMLInputElement).value).toBe('')
+  })
+
+  it('429 shows the too many requests text and keeps the entered values', async () => {
+    vi.spyOn(api, 'registerUser').mockResolvedValue({ status: 429 })
+    renderWithRoutes()
+    await userEvent.type(screen.getByLabelText(/El. paštas/), 'a@b.com')
+    await userEvent.type(screen.getByLabelText(/Naudotojo vardas/), 'user1')
+    await userEvent.type(screen.getByLabelText(/Slaptažodis/), 'Password123')
+    await userEvent.click(screen.getByLabelText(/Mokinys/))
+    await userEvent.click(screen.getByRole('button', { name: /Registruotis/i }))
+
+    expect(await screen.findByText(tooManyRequests)).toBeInTheDocument()
+    expect((screen.getByLabelText(/El. paštas/) as HTMLInputElement).value).toBe('a@b.com')
+    expect((screen.getByLabelText(/Naudotojo vardas/) as HTMLInputElement).value).toBe('user1')
+    expect((screen.getByLabelText(/Slaptažodis/) as HTMLInputElement).value).toBe('Password123')
   })
 
   it('409 for userName shows userNameTaken message', async () => {

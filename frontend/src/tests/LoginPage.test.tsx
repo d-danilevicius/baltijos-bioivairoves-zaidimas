@@ -4,7 +4,14 @@ import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 import LoginPage from '../pages/LoginPage'
 import { loginUser } from '../api/authApi'
 import { markSessionStarted } from '../helpers/sessionMarker'
-import { accountBlocked, invalidCredentials, loginFailedLater } from '../helpers/loginMessage'
+import {
+  accountBlocked,
+  emailTooLong,
+  invalidCredentials,
+  loginFailedLater,
+  passwordTooLong,
+} from '../helpers/loginMessage'
+import { tooManyRequests } from '../helpers/tooManyRequestsMessage'
 
 vi.mock('../api/authApi', () => ({
   loginUser: vi.fn(),
@@ -127,6 +134,59 @@ describe('LoginPage', () => {
     await userEvent.click(screen.getByRole('button', { name: /Prisijungti/i }))
 
     expect(await screen.findByText('Classes page')).toBeInTheDocument()
+  })
+
+  it('shows the single text for a wrong password, an unknown e-mail and a locked account on 401', async () => {
+    vi.mocked(loginUser).mockResolvedValue({ status: 401, body: { errors: { '': ['InvalidCredentials'] } } })
+    renderLoginPage()
+
+    await userEvent.type(screen.getByLabelText(/El. paštas/), 'user@example.com')
+    await userEvent.type(screen.getByLabelText(/Slaptažodis/), 'secret123')
+    await userEvent.click(screen.getByRole('button', { name: /Prisijungti/i }))
+
+    expect(
+      await screen.findByText('Neteisingas el. paštas ar slaptažodis arba paskyra laikinai užrakinta. Bandykite vėliau.'),
+    ).toBeInTheDocument()
+  })
+
+  it('shows the too many requests text, keeps the e-mail and clears the password on 429', async () => {
+    vi.mocked(loginUser).mockResolvedValue({ status: 429 })
+    renderLoginPage()
+
+    await userEvent.type(screen.getByLabelText(/El. paštas/), 'user@example.com')
+    await userEvent.type(screen.getByLabelText(/Slaptažodis/), 'secret123')
+    await userEvent.click(screen.getByRole('button', { name: /Prisijungti/i }))
+
+    expect(await screen.findByText(tooManyRequests)).toBeInTheDocument()
+    expect((screen.getByLabelText(/El. paštas/) as HTMLInputElement).value).toBe('user@example.com')
+    expect((screen.getByLabelText(/Slaptažodis/) as HTMLInputElement).value).toBe('')
+  })
+
+  it('does not call the server and shows the length errors for a too long e-mail and password', async () => {
+    renderLoginPage()
+
+    await userEvent.type(screen.getByLabelText(/El. paštas/), 'a'.repeat(255))
+    await userEvent.type(screen.getByLabelText(/Slaptažodis/), 'p'.repeat(129))
+    await userEvent.click(screen.getByRole('button', { name: /Prisijungti/i }))
+
+    expect(await screen.findByText(emailTooLong)).toBeInTheDocument()
+    expect(screen.getByText(passwordTooLong)).toBeInTheDocument()
+    expect(loginUser).not.toHaveBeenCalled()
+  })
+
+  it('shows the length errors when the server returns TooLong on 400', async () => {
+    vi.mocked(loginUser).mockResolvedValue({
+      status: 400,
+      body: { errors: { email: ['TooLong'], password: ['TooLong'] } },
+    })
+    renderLoginPage()
+
+    await userEvent.type(screen.getByLabelText(/El. paštas/), 'user@example.com')
+    await userEvent.type(screen.getByLabelText(/Slaptažodis/), 'secret123')
+    await userEvent.click(screen.getByRole('button', { name: /Prisijungti/i }))
+
+    expect(await screen.findByText(emailTooLong)).toBeInTheDocument()
+    expect(screen.getByText(passwordTooLong)).toBeInTheDocument()
   })
 
   it('shows registration success message from router state', () => {
