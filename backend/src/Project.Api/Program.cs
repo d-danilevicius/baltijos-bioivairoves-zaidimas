@@ -29,6 +29,7 @@ builder.Services.AddApplicationServices();
 builder.Services.AddGbifClient(builder.Configuration);
 builder.Services.AddRequestLimits();
 builder.Services.AddProxyHeaders();
+builder.Services.AddProjectDataProtection();
 
 // Antiforgery configuration
 builder.Services.AddCsrfProtection();
@@ -42,6 +43,9 @@ builder.Services.AddCors(options =>
         .AllowCredentials()));
 
 var app = builder.Build();
+
+// The final configuration (also the one of the tests) is known only here
+ProductionConfigurationCheck.Validate(app.Configuration, app.Environment);
 
 app.UseProxyHeaders();
 app.UseExceptionHandler();
