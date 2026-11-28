@@ -37,7 +37,9 @@ public class PhotoPolicy
             return null;
         }
 
-        return photo with { License = licence, SourceUrl = SecureOrNull(photo.SourceUrl) };
+        // The help shows the licence and the link to the photo page together
+        var sourceUrl = SecureOrNull(photo.SourceUrl);
+        return sourceUrl is null ? null : photo with { License = licence, SourceUrl = sourceUrl };
     }
 
     private bool IsAllowedAddress(string url) =>

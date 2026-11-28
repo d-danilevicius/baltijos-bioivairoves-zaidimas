@@ -530,7 +530,7 @@ Use clear statements that identify who or what is affected by the rule.
 
 - **VT-031:** The first stage of the help lasts 60 seconds; after it the second stage is shown and stays. The time starts once, when the student presses “Pagalba” for the first time, and keeps counting while the card is closed; the card can be closed and opened any number of times. The state of the help is not carried to another task.
 
-- **VT-032:** A photo is used only if its address is https from an allowed host and its licence is CC0, CC BY or CC BY-NC. The author name is not stored; the licence and the link to the source page of the photo are shown.
+- **VT-032:** A photo is used only if its address is https from an allowed host, its licence is CC0, CC BY or CC BY-NC and it has a link to its source page that starts with https. The author name is not stored; the licence and the link to the source page of the photo are shown.
 
 - **VT-033:** Hidden letters: the first letter of each word and all other characters stay; the letters with index 1, 4, 7… of a word are replaced by “_”; the result is always the same for the same name.
 

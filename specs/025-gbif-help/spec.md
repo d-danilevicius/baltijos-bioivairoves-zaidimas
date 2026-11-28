@@ -79,7 +79,7 @@
 
 **Acceptance scenarios:**
 
-1. **Photo storage:** **Given** the GBIF response of an observation has a still image, **when** the tasks are created, **then** the first image whose licence is allowed (VT-032) and whose address is https from an allowed host is stored in the copy of the observation (the address, the licence, the link to the source page of the photo); otherwise no photo is stored.
+1. **Photo storage:** **Given** the GBIF response of an observation has a still image, **when** the tasks are created, **then** the first image whose licence is allowed (VT-032) and whose address is https from an allowed host and whose source page link is https is stored in the copy of the observation (the address, the licence, the link to the source page of the photo); otherwise no photo is stored.
 2. **Photo display:** **Given** a stored photo, **when** the help card is open (in the first and in the second stage), **then** the picture has a neutral description (without the species name) and a caption „Nuotrauka: {dataset name}, licencija {licence}“.
 3. **Photo error:** **Given** the photo cannot be loaded, **then** it is replaced by the text hint of the task and the student sees no broken picture.
 4. **Source block:** **Given** the task screen, **then** the block „Šaltinis ir licencija“ is collapsed by default and, when opened, shows the dataset name, the licence and the link to the GBIF record (FR-043) and the link to the source page of the photo; the observation card above is compact and shows the label „Patvirtintas GBIF stebėjimas“, the place and (when not hidden) the coordinates.
@@ -95,7 +95,7 @@
 - The student is at the second stage and presses the close button: the card disappears, the timer is not stopped; „Pagalba“ shows the card again in the second stage.
 - Tasks created before this feature keep their answer options (they are not changed); only new tasks use the Lithuanian group names.
 - When the session has expired, the help request returns 401 and the screen opens the login page (NFR-004).
-- The photo host or the licence of an observation is not allowed: the observation is still used for tasks and has no photo.
+- The photo host, the licence or the source page link (not https or missing) of an observation is not allowed: the observation is still used for tasks and has no photo.
 
 ## Requirements
 
@@ -120,7 +120,7 @@
 ### Validation Rules
 
 - **VT-031:** The first stage of the help lasts 60 seconds; after it the second stage is shown and stays. The time starts once, when the student presses “Pagalba” for the first time, and keeps counting while the card is closed; the card can be closed and opened any number of times. The state of the help is not carried to another task.
-- **VT-032:** A photo is used only if its address is https from an allowed host and its licence is CC0, CC BY or CC BY-NC. The author name is not stored; the licence and the link to the source page of the photo are shown.
+- **VT-032:** A photo is used only if its address is https from an allowed host, its licence is CC0, CC BY or CC BY-NC and it has a link to its source page that starts with https. The author name is not stored; the licence and the link to the source page of the photo are shown.
 - **VT-033:** Hidden letters: the first letter of each word and all other characters stay; the letters with index 1, 4, 7… of a word are replaced by „_“; the result is always the same for the same name.
 
 ## Success Criteria

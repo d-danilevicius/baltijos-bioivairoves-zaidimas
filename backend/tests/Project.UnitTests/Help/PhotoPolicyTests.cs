@@ -9,14 +9,15 @@ public class PhotoPolicyTests
 {
     private const string Host = "photos.example.org";
     private const string ByNc = "http://creativecommons.org/licenses/by-nc/4.0/";
+    private const string Source = "https://example.org/photo/1";
 
     private readonly PhotoPolicy _policy = new(Options.Create(new GbifOptions { PhotoHosts = [Host] }));
 
     [Fact]
     public void ApproveFirst_WhenTheFirstPhotoIsNotAllowed_ReturnsTheFirstAllowedPhoto()
     {
-        var notAllowed = new GbifPhoto("http://" + Host + "/photos/1.jpg", ByNc, null);
-        var allowed = new GbifPhoto($"https://{Host}/photos/2.jpg", ByNc, null);
+        var notAllowed = new GbifPhoto("http://" + Host + "/photos/1.jpg", ByNc, Source);
+        var allowed = new GbifPhoto($"https://{Host}/photos/2.jpg", ByNc, Source);
 
         var approved = _policy.ApproveFirst([notAllowed, allowed]);
 
@@ -27,7 +28,7 @@ public class PhotoPolicyTests
     public void ApproveFirst_WithoutPhotos_ReturnsNull()
     {
         Assert.Null(_policy.ApproveFirst(null));
-        Assert.Null(_policy.ApproveFirst([new GbifPhoto("https://other.example.org/1.jpg", ByNc, null)]));
+        Assert.Null(_policy.ApproveFirst([new GbifPhoto("https://other.example.org/1.jpg", ByNc, Source)]));
     }
 
     [Theory]
@@ -58,7 +59,7 @@ public class PhotoPolicyTests
     [InlineData(null)]
     public void Approve_WithANotAllowedOrMissingLicence_ReturnsNull(string? licence)
     {
-        var photo = new GbifPhoto($"https://{Host}/photos/1.jpg", licence, null);
+        var photo = new GbifPhoto($"https://{Host}/photos/1.jpg", licence, Source);
 
         Assert.Null(_policy.Approve(photo));
     }
@@ -71,7 +72,7 @@ public class PhotoPolicyTests
     [InlineData("")]
     public void Approve_WithANotAllowedAddress_ReturnsNull(string url)
     {
-        var photo = new GbifPhoto(url, ByNc, null);
+        var photo = new GbifPhoto(url, ByNc, Source);
 
         Assert.Null(_policy.Approve(photo));
     }
@@ -79,7 +80,7 @@ public class PhotoPolicyTests
     [Fact]
     public void Approve_WithAHostInDifferentLetterCase_ReturnsThePhoto()
     {
-        var photo = new GbifPhoto("https://PHOTOS.example.org/photos/1.jpg", ByNc, null);
+        var photo = new GbifPhoto("https://PHOTOS.example.org/photos/1.jpg", ByNc, Source);
 
         Assert.NotNull(_policy.Approve(photo));
     }
@@ -87,14 +88,24 @@ public class PhotoPolicyTests
     [Theory]
     [InlineData("javascript:alert(1)")]
     [InlineData("http://example.org/photo/1")]
-    public void Approve_WithANotSecureSourceLink_ReturnsThePhotoWithoutTheLink(string sourceUrl)
+    [InlineData("")]
+    [InlineData(null)]
+    public void Approve_WithoutASecureSourceLink_ReturnsNull(string? sourceUrl)
     {
         var photo = new GbifPhoto($"https://{Host}/photos/1.jpg", ByNc, sourceUrl);
 
-        var approved = _policy.Approve(photo);
+        Assert.Null(_policy.Approve(photo));
+    }
 
-        Assert.NotNull(approved);
-        Assert.Null(approved.SourceUrl);
+    [Fact]
+    public void ApproveFirst_WhenTheFirstPhotoHasNoSourceLink_ReturnsTheFirstPhotoWithALink()
+    {
+        var withoutLink = new GbifPhoto($"https://{Host}/photos/1.jpg", ByNc, null);
+        var withLink = new GbifPhoto($"https://{Host}/photos/2.jpg", ByNc, Source);
+
+        var approved = _policy.ApproveFirst([withoutLink, withLink]);
+
+        Assert.Equal(withLink.Url, approved?.Url);
     }
 
     [Fact]
@@ -108,6 +119,6 @@ public class PhotoPolicyTests
     {
         var policy = new PhotoPolicy(Options.Create(new GbifOptions()));
 
-        Assert.Null(policy.Approve(new GbifPhoto($"https://{Host}/photos/1.jpg", ByNc, null)));
+        Assert.Null(policy.Approve(new GbifPhoto($"https://{Host}/photos/1.jpg", ByNc, Source)));
     }
 }
