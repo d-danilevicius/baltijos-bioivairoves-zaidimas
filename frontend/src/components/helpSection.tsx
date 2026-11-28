@@ -52,9 +52,7 @@ export default function HelpSection({ taskId, onRejected, onHelpChange }: Props)
 
   return (
     <div className="mb-4">
-      {open && help && (
-        <HintCard help={help} stage={stage} secondsLeft={timer.secondsLeft} onClose={timer.close} />
-      )}
+      {open && help && <HintCard help={help} stage={stage} secondsLeft={timer.secondsLeft} onClose={timer.close} />}
       {failed && (
         <p role="alert" className="mb-2">
           {helpError}

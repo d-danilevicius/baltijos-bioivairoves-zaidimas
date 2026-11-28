@@ -33,7 +33,10 @@ describe('HintCard', () => {
     expect(screen.getByText(help.firstStage.text)).toBeInTheDocument()
     expect(screen.getByText(maskedNameCaption)).toBeInTheDocument()
     expect(screen.getByText('D_dž_oj_ z_lė')).toBeInTheDocument()
-    expect(screen.getByRole('img', { name: photoAlt })).toHaveAttribute('src', 'https://photos.example.org/photos/1.jpg')
+    expect(screen.getByRole('img', { name: photoAlt })).toHaveAttribute(
+      'src',
+      'https://photos.example.org/photos/1.jpg',
+    )
   })
 
   it('shows the caption of the photo with the dataset and the licence', () => {
@@ -77,7 +80,10 @@ describe('HintCard', () => {
   it('keeps the photo in the second stage', () => {
     renderCard('second', 0)
 
-    expect(screen.getByRole('img', { name: photoAlt })).toHaveAttribute('src', 'https://photos.example.org/photos/1.jpg')
+    expect(screen.getByRole('img', { name: photoAlt })).toHaveAttribute(
+      'src',
+      'https://photos.example.org/photos/1.jpg',
+    )
   })
 
   it('does not show the label of the last stage in the first stage', () => {
