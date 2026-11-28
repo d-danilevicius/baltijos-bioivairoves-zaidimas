@@ -237,6 +237,43 @@ public class TaskHintBuilderTests
         Assert.DoesNotContain("Paukščiai", JsonSerializer.Serialize(help));
     }
 
+    [Theory]
+    [InlineData(TaskType.ObservationQuestion)]
+    [InlineData(TaskType.SeasonalComparison)]
+    public void Build_ForTasksThatNameTheSpecies_FirstStageShowsThePhotoAndTheNameWithHiddenLetters(TaskType type)
+    {
+        var observation = Observation(withName: true, withPhoto: true);
+
+        var help = _builder.Build(Task(type, options: ["Vasara", "Žiema"]), observation, NoCounts);
+
+        Assert.Equal(PhotoUrl, help.FirstStage.Photo?.Url);
+        Assert.NotNull(help.FirstStage.MaskedName);
+        Assert.NotEqual(observation.LithuanianName, help.FirstStage.MaskedName);
+    }
+
+    [Theory]
+    [InlineData(TaskType.ObservationQuestion)]
+    [InlineData(TaskType.SeasonalComparison)]
+    public void Build_ForTasksThatNameTheSpeciesWithoutANameAndPhoto_FirstStageHasOnlyTheText(TaskType type)
+    {
+        var help = _builder.Build(Task(type, options: ["Vasara", "Žiema"]), Observation(), NoCounts);
+
+        Assert.Null(help.FirstStage.Photo);
+        Assert.Null(help.FirstStage.MaskedName);
+        Assert.False(string.IsNullOrWhiteSpace(help.FirstStage.Text));
+    }
+
+    [Fact]
+    public void Build_ForCommonSpecies_FirstStageNeverShowsThePhotoOrTheName()
+    {
+        var observation = Observation(withName: true, withPhoto: true);
+
+        var help = _builder.Build(Task(TaskType.CommonSpecies, options: ["Parus major"]), observation, NoCounts);
+
+        Assert.Null(help.FirstStage.Photo);
+        Assert.Null(help.FirstStage.MaskedName);
+    }
+
     private static ClassTask Task(TaskType type, string correctAnswer = "Answer", string[]? options = null) => new()
     {
         Id = Guid.NewGuid(),

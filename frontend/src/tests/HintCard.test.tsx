@@ -74,6 +74,12 @@ describe('HintCard', () => {
     expect(screen.queryByText(timeLeft(0))).not.toBeInTheDocument()
   })
 
+  it('keeps the photo in the second stage', () => {
+    renderCard('second', 0)
+
+    expect(screen.getByRole('img', { name: photoAlt })).toHaveAttribute('src', 'https://photos.example.org/photos/1.jpg')
+  })
+
   it('does not show the label of the last stage in the first stage', () => {
     renderCard('first')
 

@@ -30,9 +30,7 @@ function Photo({ photo, onError }: { photo: HelpPhoto; onError: () => void }) {
 }
 
 function FirstStage({ help }: { help: TaskHelp }) {
-  const { text, maskedName, photo } = help.firstStage
-  // A photo that cannot be loaded is dropped, so the text hint stays
-  const [photoFailed, setPhotoFailed] = useState(false)
+  const { text, maskedName } = help.firstStage
 
   return (
     <div>
@@ -43,7 +41,6 @@ function FirstStage({ help }: { help: TaskHelp }) {
           <span className="font-mono text-lg tracking-wider">{maskedName}</span>
         </p>
       )}
-      {photo && !photoFailed && <Photo photo={photo} onError={() => setPhotoFailed(true)} />}
     </div>
   )
 }
@@ -83,12 +80,17 @@ function Countdown({ secondsLeft }: { secondsLeft: number }) {
 }
 
 export default function HintCard({ help, stage, secondsLeft, onClose }: Props) {
+  const photo = help.firstStage.photo
+  // A photo that cannot be loaded is dropped, so the text hint stays
+  const [photoFailed, setPhotoFailed] = useState(false)
+
   return (
     <section aria-labelledby="hint-title" className="mb-4 rounded-lg border border-accent bg-white p-4">
       <h3 id="hint-title" className="mb-2 text-lg font-semibold">
         {hintHeading}
       </h3>
       {stage === 'first' ? <FirstStage help={help} /> : <SecondStage help={help} />}
+      {photo && !photoFailed && <Photo photo={photo} onError={() => setPhotoFailed(true)} />}
       {stage === 'first' && <Countdown secondsLeft={secondsLeft} />}
       <Button type="button" variant="secondary" onClick={onClose}>
         {closeHelp}

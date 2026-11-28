@@ -13,10 +13,11 @@ public class TaskHintBuilder
     {
         var first = task.Type switch
         {
-            TaskType.RecogniseSpeciesGroup => SpeciesGroupFirstStage(observation),
-            TaskType.ObservationQuestion => TextOnly(MonthText(observation)),
+            TaskType.RecogniseSpeciesGroup => WithSpeciesData(HintTexts.SpeciesGroup, observation),
+            TaskType.ObservationQuestion => WithSpeciesData(MonthText(observation), observation),
+            // The observation of this task is of the most common species, so its photo and name would be the answer
             TaskType.CommonSpecies => TextOnly(HintTexts.CommonSpecies),
-            _ => TextOnly(HintTexts.SeasonalComparison)
+            _ => WithSpeciesData(HintTexts.SeasonalComparison, observation)
         };
 
         var second = task.Type switch
@@ -37,9 +38,10 @@ public class TaskHintBuilder
 
     private static HelpFirstStageResponse TextOnly(string text) => new() { Text = text };
 
-    private static HelpFirstStageResponse SpeciesGroupFirstStage(Observation observation) => new()
+    // The species of these tasks is named in the question, so its photo and its name with hidden letters are not the answer
+    private static HelpFirstStageResponse WithSpeciesData(string text, Observation observation) => new()
     {
-        Text = HintTexts.SpeciesGroup,
+        Text = text,
         MaskedName = observation.LithuanianName is null ? null : NameMask.Hide(observation.LithuanianName),
         Photo = ToPhoto(observation)
     };

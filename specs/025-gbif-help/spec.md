@@ -40,16 +40,16 @@
 | Task type | First stage (60 s) | Second stage (60 s) |
 |---|---|---|
 | Species group | Photo of the observation and/or the Lithuanian species name with hidden letters; if neither exists – a text hint | Full Lithuanian name (if known), family, place |
-| Observation question (month) | „Stebėjimas atliktas vasarą.“ (only the season) | The observation date, e.g. „2026 m. liepos 24 d.“ |
-| Common species | „Suskaičiuok, kiek kartų pasikartoja kiekviena rūšis.“ | For each answer option: the number of stored observations of the class and season |
-| Seasonal comparison | „Palygink, kiek kartų ši rūšis pastebėta kiekvieną sezoną.“ | For both seasons: the number of stored observations, as plain text, e.g. „Vasara: 7 stebėjimai.“ |
+| Observation question (month) | „Stebėjimas atliktas vasarą.“ (only the season); the photo and/or the Lithuanian species name with hidden letters, if they exist | The observation date, e.g. „2026 m. liepos 24 d.“ |
+| Common species | „Suskaičiuok, kiek kartų pasikartoja kiekviena rūšis.“ (no photo and no name, because the observation of this task is of the correct species) | For each answer option: the number of stored observations of the class and season |
+| Seasonal comparison | „Palygink, kiek kartų ši rūšis pastebėta kiekvieną sezoną.“; the photo and/or the Lithuanian species name with hidden letters, if they exist | For both seasons: the number of stored observations, as plain text, e.g. „Vasara: 7 stebėjimai.“ |
 
 **Acceptance scenarios:**
 
 1. **Species group with data:** **Given** a species group task whose observation has a photo and a Lithuanian name, **when** the first stage is shown, **then** the photo and the name with hidden letters are shown; **when** only one of them exists, **then** only that one; **when** neither exists, **then** the text „Pagalvok, ar ši rūšis skraido, auga, šliaužia ar plaukioja, ir kokiai grupei tokie organizmai priklauso.“; the second stage shows the full Lithuanian name (if any), „Šeima“ and „Vieta“.
-2. **Month:** **Given** an observation question, **when** the first stage is shown, **then** the text names only the season, e.g. „Stebėjimas atliktas vasarą.“, and does not show the month or its position in the season; the second stage shows the date of the observation in Lithuanian words.
-3. **Common species:** **Given** a common species task, **when** the second stage is shown, **then** each answer option is listed with its number of observations in the stored copy of the class (the season of the class).
-4. **Seasonal comparison:** **Given** a seasonal comparison task, **when** the second stage is shown, **then** the numbers of the observations of the species in the chosen and in the opposite season are shown as plain text.
+2. **Month:** **Given** an observation question, **when** the first stage is shown, **then** the text names only the season, e.g. „Stebėjimas atliktas vasarą.“, and does not show the month or its position in the season; the second stage shows the date of the observation in Lithuanian words. **Given** the observation has a photo or a Lithuanian name, **then** the first stage also shows them as in the species group task (the species is named in the question, so they are not the answer).
+3. **Common species:** **Given** a common species task, **then** the first stage has only the text hint (the photo and the name would be the answer); **when** the second stage is shown, **then** each answer option is listed with its number of observations in the stored copy of the class (the season of the class).
+4. **Seasonal comparison:** **Given** a seasonal comparison task, **when** the first stage is shown, **then** the photo and the name with hidden letters are shown if they exist; **when** the second stage is shown, **then** the numbers of the observations of the species in the chosen and in the opposite season are shown as plain text.
 5. **Data source:** **Given** any help, **then** it is made from the stored observations (NFR-021); the server makes no GBIF search when the help is requested.
 6. **Protected species:** **Given** an observation of a protected species (VT-020), **then** the help never contains its coordinates (FR-046).
 7. **No answer leak:** **Given** any help response, **then** it does not contain the correct answer of the task, the GBIF class of the observation (it is the answer of a species group task), nor the title or description of a photo.
@@ -80,7 +80,7 @@
 **Acceptance scenarios:**
 
 1. **Photo storage:** **Given** the GBIF response of an observation has a still image, **when** the tasks are created, **then** the first image whose licence is allowed (VT-032) and whose address is https from an allowed host is stored in the copy of the observation (the address, the licence, the link to the source page of the photo); otherwise no photo is stored.
-2. **Photo display:** **Given** a stored photo, **when** the first stage shows it, **then** the picture has a neutral description (without the species name) and a caption „Nuotrauka: {dataset name}, licencija {licence}“.
+2. **Photo display:** **Given** a stored photo, **when** the help card is open (in the first and in the second stage), **then** the picture has a neutral description (without the species name) and a caption „Nuotrauka: {dataset name}, licencija {licence}“.
 3. **Photo error:** **Given** the photo cannot be loaded, **then** it is replaced by the text hint of the task and the student sees no broken picture.
 4. **Source block:** **Given** the task screen, **then** the block „Šaltinis ir licencija“ is collapsed by default and, when opened, shows the dataset name, the licence and the link to the GBIF record (FR-043) and the link to the source page of the photo; the observation card above is compact and shows the label „Patvirtintas GBIF stebėjimas“, the place and (when not hidden) the coordinates.
 5. **Photo metadata:** **Given** a photo, **then** the student is not shown the author name, the time, the camera data or the title of the image.
