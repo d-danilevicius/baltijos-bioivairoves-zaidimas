@@ -17,6 +17,10 @@ public class ObservationConfiguration : IEntityTypeConfiguration<Observation>
         builder.Property(o => o.License).HasMaxLength(200);
         builder.Property(o => o.IucnCategory).HasMaxLength(10);
         builder.Property(o => o.Season).HasConversion<string>().HasMaxLength(10);
+        builder.Property(o => o.LithuanianName).HasMaxLength(200);
+        builder.Property(o => o.PhotoUrl).HasMaxLength(500);
+        builder.Property(o => o.PhotoLicense).HasMaxLength(50);
+        builder.Property(o => o.PhotoSourceUrl).HasMaxLength(500);
 
         // One GBIF record is stored once for a class
         builder.HasIndex(o => new { o.ClassId, o.GbifKey }).IsUnique();

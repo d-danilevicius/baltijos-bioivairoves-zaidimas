@@ -8,6 +8,7 @@ public class GbifClient : IGbifClient
 {
     private const double KilometresPerDegree = 111.195;
     private const int PageSize = 300;
+    private const int NamePageSize = 200;
 
     private readonly HttpClient _httpClient;
     private readonly ILogger<GbifClient> _logger;
@@ -26,17 +27,24 @@ public class GbifClient : IGbifClient
         CancellationToken cancellationToken)
     {
         var url = "occurrence/search?" + BuildQuery(latitude, longitude, radiusKm, season);
+        return await GetAsync(url, GbifOccurrenceParser.Parse, cancellationToken);
+    }
 
+    public Task<string?> GetLithuanianNameAsync(long speciesKey, CancellationToken cancellationToken) =>
+        GetAsync($"species/{speciesKey}/vernacularNames?limit={NamePageSize}", GbifVernacularNameParser.FindLithuanian, cancellationToken);
+
+    private async Task<T> GetAsync<T>(string url, Func<string, T> parse, CancellationToken cancellationToken)
+    {
         try
         {
             using var response = await _httpClient.GetAsync(url, cancellationToken);
             response.EnsureSuccessStatusCode();
             var json = await response.Content.ReadAsStringAsync(cancellationToken);
-            return GbifOccurrenceParser.Parse(json);
+            return parse(json);
         }
         catch (Exception exception) when (IsGbifFailure(exception, cancellationToken))
         {
-            _logger.LogWarning(exception, "GBIF request failed for season {Season}", season);
+            _logger.LogWarning(exception, "GBIF request failed: {Url}", url);
             throw new GbifUnavailableException("GBIF is not available.", exception);
         }
     }

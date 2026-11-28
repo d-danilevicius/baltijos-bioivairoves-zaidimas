@@ -1,4 +1,5 @@
 import { HttpStatus } from '../helpers/httpStatus'
+import type { TaskHelp } from '../types/help'
 import type { StudentTaskList } from '../types/studentTask'
 import type { StudentTaskDetails } from '../types/studentTaskDetails'
 import { toFailure, type Failure } from './apiFailure'
@@ -12,6 +13,13 @@ export type GetMyTasksResult =
 
 export type GetMyTaskResult =
   | { status: typeof HttpStatus.Ok; body: StudentTaskDetails }
+  | { status: typeof HttpStatus.Unauthorized }
+  | { status: typeof HttpStatus.Forbidden }
+  | { status: typeof HttpStatus.NotFound }
+  | Failure
+
+export type GetTaskHelpResult =
+  | { status: typeof HttpStatus.Ok; body: TaskHelp }
   | { status: typeof HttpStatus.Unauthorized }
   | { status: typeof HttpStatus.Forbidden }
   | { status: typeof HttpStatus.NotFound }
@@ -37,6 +45,25 @@ export async function getMyTask(id: string): Promise<GetMyTaskResult> {
     const res = await fetch(apiBase + `/api/my/tasks/${encodeURIComponent(id)}`, { credentials: 'include' })
     if (res.status === HttpStatus.Ok) {
       return { status: HttpStatus.Ok, body: (await res.json()) as StudentTaskDetails }
+    }
+    if (
+      res.status === HttpStatus.Unauthorized ||
+      res.status === HttpStatus.Forbidden ||
+      res.status === HttpStatus.NotFound
+    ) {
+      return { status: res.status }
+    }
+    return { status: 'server', message: 'Server error' }
+  } catch (e) {
+    return toFailure(e)
+  }
+}
+
+export async function getTaskHelp(id: string): Promise<GetTaskHelpResult> {
+  try {
+    const res = await fetch(apiBase + `/api/my/tasks/${encodeURIComponent(id)}/help`, { credentials: 'include' })
+    if (res.status === HttpStatus.Ok) {
+      return { status: HttpStatus.Ok, body: (await res.json()) as TaskHelp }
     }
     if (
       res.status === HttpStatus.Unauthorized ||

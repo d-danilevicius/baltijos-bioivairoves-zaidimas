@@ -12,4 +12,6 @@ public record GbifOccurrence(
     DateOnly? EventDate,
     string? DatasetName,
     string? License,
-    string? IucnCategory);
+    string? IucnCategory,
+    long? SpeciesKey = null,
+    IReadOnlyList<GbifPhoto>? Photos = null);

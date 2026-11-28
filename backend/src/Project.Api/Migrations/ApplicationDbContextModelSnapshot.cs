@@ -391,6 +391,10 @@ namespace Project.Api.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)");
 
+                    b.Property<string>("LithuanianName")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
                     b.Property<string>("Locality")
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)");
@@ -401,6 +405,18 @@ namespace Project.Api.Migrations
                     b.Property<DateOnly?>("ObservedOn")
                         .HasColumnType("date");
 
+                    b.Property<string>("PhotoLicense")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.Property<string>("PhotoSourceUrl")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<string>("PhotoUrl")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
                     b.Property<string>("Season")
                         .IsRequired()
                         .HasMaxLength(10)
@@ -410,6 +426,9 @@ namespace Project.Api.Migrations
                         .IsRequired()
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)");
+
+                    b.Property<long?>("SpeciesKey")
+                        .HasColumnType("bigint");
 
                     b.HasKey("Id");
 

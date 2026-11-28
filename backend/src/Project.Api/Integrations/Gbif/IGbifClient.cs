@@ -11,4 +11,7 @@ public interface IGbifClient
         double radiusKm,
         Season season,
         CancellationToken cancellationToken);
+
+    // The first Lithuanian vernacular name of the species, or null when GBIF has none
+    Task<string?> GetLithuanianNameAsync(long speciesKey, CancellationToken cancellationToken);
 }

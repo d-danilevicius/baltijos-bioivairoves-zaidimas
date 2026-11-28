@@ -55,6 +55,10 @@ public static class ServiceCollectionExtensions
         services.AddScoped<ITeacherTaskService, TeacherTaskService>();
         services.AddScoped<IStudentTaskService, StudentTaskService>();
         services.AddScoped<IStudentTaskDetailsService, StudentTaskDetailsService>();
+        services.AddScoped<ITaskHelpService, TaskHelpService>();
+        services.AddSingleton<TaskHintBuilder>();
+        services.AddSingleton<PhotoPolicy>();
+        services.AddScoped<ILithuanianNameService, LithuanianNameService>();
         services.AddScoped<ISubmissionService, SubmissionService>();
 
         return services;

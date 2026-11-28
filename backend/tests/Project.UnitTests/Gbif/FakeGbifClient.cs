@@ -17,6 +17,17 @@ internal sealed class FakeGbifClient : IGbifClient
     // Runs while GBIF "answers"; used to simulate another request that finishes first
     public Func<Task>? OnSearch { get; set; }
 
+    // Lithuanian names by GBIF species key; a key that is not listed has no Lithuanian name
+    public Dictionary<long, string> Names { get; } = new();
+
+    // The species keys the name requests were made for, in order
+    public List<long> NameCalls { get; } = new();
+
+    public bool NamesFail { get; set; }
+
+    // How long each name request takes; the delay stops when the token is cancelled
+    public TimeSpan NameDelay { get; set; }
+
     public FakeGbifClient With(Season season, IEnumerable<GbifOccurrence> occurrences)
     {
         _bySeason[season] = occurrences.ToList();
@@ -47,5 +58,22 @@ internal sealed class FakeGbifClient : IGbifClient
         }
 
         return _bySeason.TryGetValue(season, out var occurrences) ? occurrences : Array.Empty<GbifOccurrence>();
+    }
+
+    public async Task<string?> GetLithuanianNameAsync(long speciesKey, CancellationToken cancellationToken)
+    {
+        NameCalls.Add(speciesKey);
+        cancellationToken.ThrowIfCancellationRequested();
+        if (NameDelay > TimeSpan.Zero)
+        {
+            await Task.Delay(NameDelay, cancellationToken);
+        }
+
+        if (NamesFail)
+        {
+            throw new GbifUnavailableException("GBIF is not available.");
+        }
+
+        return Names.GetValueOrDefault(speciesKey);
     }
 }

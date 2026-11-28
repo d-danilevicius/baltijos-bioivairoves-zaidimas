@@ -326,7 +326,7 @@ Do not use technical layers such as Backend, Database, Controllers, or Frontend 
 
 **Example:** Good features: User Registration, User Login, Task Creation, Task Editing, Task Search. Bad features: Database, Controllers, Frontend.
 
-**Feature list (22).** Every feature has its own branch and states which requirements (FR, NFR) and rules (VT) it covers. Every FR belongs to only one feature.
+**Feature list (22, and 025-gbif-help added later).** Every feature has its own branch and states which requirements (FR, NFR) and rules (VT) it covers. Every FR belongs to only one feature.
 
 | **Feature (branch)**                                               | **Requirements**                                                           | **Rules**                      |
 |--------------------------------------------------------------------|----------------------------------------------------------------------------|--------------------------------|
@@ -352,6 +352,7 @@ Do not use technical layers such as Backend, Database, Controllers, or Frontend 
 | 020-student-answers Student answers and evidence for the teacher   | FR-020                                                                     | VT-022                         |
 | 021-account-blocking Account list and blocking                     | FR-054–FR-056; NFR-023                                                     | VT-006, VT-007                 |
 | 022-account-deletion Account deletion                              | FR-057; NFR-007, NFR-023                                                   | VT-007–VT-009                  |
+| 025-gbif-help GBIF help (two-stage hint)                           | FR-060–FR-064; NFR-020, NFR-021 (extended)                                 | VT-031–VT-033                  |
 
 The features go in the order of dependencies: 006 is needed by 007, 008, 009, 011, 014, 021 and 022; 003 is needed by all that return protected data.
 
@@ -592,6 +593,7 @@ Plan summary. Every plan is described in detail in the file specs/NNN-name/plan.
 | 020         | GET /api/classes/{id}/students/{studentId}/results                                                  | No data changes. Tests: another teacher’s student rejected, administrator rejected.                                                                                                        |
 | 021         | GET /api/admin/accounts, POST /api/admin/accounts/{id}/block, POST /api/admin/accounts/{id}/unblock | ApplicationUser.IsBlocked, ActionLog. Tests: a non-administrator is rejected, the administrator cannot block their own account.                                                            |
 | 022         | DELETE /api/admin/accounts/{id}                                                                     | All related data. Tests: deletion according to VT-008 and VT-009, the last administrator.                                                                                                  |
+| 025         | GET /api/my/tasks/{id}/help                                                                         | Observation (SpeciesKey, LithuanianName, PhotoUrl, PhotoLicense, PhotoSourceUrl); migration AddObservationHelpData. Tests: four task types, both stages, access rules (locked 403, another class 404, teacher 403, visitor 401), no answer or coordinates in the response, no GBIF request, names and photos saved when the tasks are created. |
 
 ## 12. Review Supporting Design Artifacts
 

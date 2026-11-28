@@ -6,14 +6,6 @@ public class SeasonalTaskFactory
 {
     public const int TaskCount = 2;
 
-    private static readonly Dictionary<Season, string> SeasonNames = new()
-    {
-        [Season.Spring] = "Pavasaris",
-        [Season.Summer] = "Vasara",
-        [Season.Autumn] = "Ruduo",
-        [Season.Winter] = "Žiema"
-    };
-
     private readonly Random _random;
 
     public SeasonalTaskFactory(Random random)
@@ -47,8 +39,8 @@ public class SeasonalTaskFactory
 
     private ClassTask CreateTask(Guid classId, Season season, Observation observation, int chosenCount, int oppositeCount)
     {
-        var chosenName = SeasonNames[season];
-        var oppositeName = SeasonNames[season.Opposite()];
+        var chosenName = SeasonName.For(season);
+        var oppositeName = SeasonName.For(season.Opposite());
 
         return new ClassTask
         {
