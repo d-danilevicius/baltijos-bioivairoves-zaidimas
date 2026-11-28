@@ -330,7 +330,7 @@ User interface texts are in Lithuanian (NFR-011). Where a requirement quotes an 
 
 - **FR-060:** The system MUST show the button “Pagalba” (Help) in every GBIF task; pressing it MUST show a help card with a first stage with a timer of 60 seconds and then the second stage, which stays available until the answer is submitted or the task is left (VT-031).
 
-- **FR-061:** The help MUST be made from the stored observations of the class, MUST NOT start a new GBIF search, MUST NOT change the points (VT-016) and MUST NOT reveal the correct answer.
+- **FR-061:** The help MUST be made from the stored observations of the class, MUST NOT start a new GBIF search, MUST NOT change the points (VT-016) and MUST NOT contain the correct answer as text (the second stage gives the data from which the student finds it).
 
 - **FR-062:** All student-facing content of a GBIF task (questions, answer options, species names where they are known, hints, seasons, months, buttons, messages, field labels) MUST be in Lithuanian; a Lithuanian species name MUST come from GBIF and MUST NOT be invented.
 

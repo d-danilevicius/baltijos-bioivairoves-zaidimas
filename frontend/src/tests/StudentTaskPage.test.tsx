@@ -1,11 +1,11 @@
-import { render, screen } from '@testing-library/react'
+import { act, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { createMemoryRouter, RouterProvider, useLocation } from 'react-router-dom'
 import { getCurrentUser } from '../api/authApi'
-import { getMyTask } from '../api/studentTaskApi'
+import { getMyTask, getTaskHelp } from '../api/studentTaskApi'
 import App from '../app'
 import { taskTypeLabels } from '../helpers/gbifTaskMessage'
-import { helpButton } from '../helpers/helpMessage'
+import { helpButton, hintHeading } from '../helpers/helpMessage'
 import { hadSession, markSessionStarted } from '../helpers/sessionMarker'
 import { accessDenied, pageNotFound, retry, serverError, sessionExpired } from '../helpers/stateMessage'
 import {
@@ -144,6 +144,27 @@ describe('StudentTaskPage', () => {
     renderPage()
 
     expect(await screen.findByRole('button', { name: helpButton })).toBeInTheDocument()
+  })
+
+  it('does not carry the open help to another task', async () => {
+    vi.mocked(getMyTask).mockImplementation(async (id) => ({ status: 200, body: { ...gbifTask, id } }))
+    vi.mocked(getTaskHelp).mockResolvedValue({
+      status: 200,
+      body: { firstStage: { text: 'Pirma užuomina', maskedName: null, photo: null }, secondStage: [] },
+    })
+    const router = createMemoryRouter([{ path: '/tasks/:id', element: <StudentTaskPage /> }], {
+      initialEntries: ['/tasks/task-1'],
+    })
+    render(<RouterProvider router={router} />)
+    await userEvent.click(await screen.findByRole('button', { name: helpButton }))
+    expect(await screen.findByRole('heading', { name: hintHeading })).toBeInTheDocument()
+
+    await act(async () => {
+      await router.navigate('/tasks/task-3')
+    })
+
+    expect(await screen.findByRole('button', { name: helpButton })).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: hintHeading })).not.toBeInTheDocument()
   })
 
   it('does not show the help button for a teacher task', async () => {

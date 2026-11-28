@@ -52,7 +52,7 @@
 4. **Seasonal comparison:** **Given** a seasonal comparison task, **when** the first stage is shown, **then** the photo and the name with hidden letters are shown if they exist; **when** the second stage is shown, **then** the numbers of the observations of the species in the chosen and in the opposite season are shown as plain text.
 5. **Data source:** **Given** any help, **then** it is made from the stored observations (NFR-021); the server makes no GBIF search when the help is requested.
 6. **Protected species:** **Given** an observation of a protected species (VT-020), **then** the help never contains its coordinates (FR-046).
-7. **No answer leak:** **Given** any help response, **then** it does not contain the correct answer of the task, the GBIF class of the observation (it is the answer of a species group task), nor the title or description of a photo.
+7. **No answer leak:** **Given** any help response, **then** it does not contain the correct answer of the task as text (the second stage gives the data from which the student finds it: the date, the numbers of observations), the GBIF class of the observation (it is the answer of a species group task), nor the title or description of a photo.
 8. **Earlier tasks:** **Given** a task created before this feature (no photo and no Lithuanian name stored), **when** the student presses “Pagalba”, **then** the text hint of its type is shown and nothing fails.
 
 ### User Story 3 – Lithuanian names and the rebus (Priority: P1)
@@ -102,13 +102,13 @@
 ### Functional Requirements
 
 - **FR-060:** The system MUST show the button “Pagalba” in every GBIF task; pressing it MUST show a help card with a first stage with a timer of 60 seconds and then the second stage, which stays available until the answer is submitted or the task is left (VT-031).
-- **FR-061:** The help MUST be made from the stored observations of the class, MUST NOT start a new GBIF search, MUST NOT change the points (VT-016) and MUST NOT reveal the correct answer.
+- **FR-061:** The help MUST be made from the stored observations of the class, MUST NOT start a new GBIF search, MUST NOT change the points (VT-016) and MUST NOT contain the correct answer as text (the second stage gives the data from which the student finds it).
 - **FR-062:** All student-facing content of a GBIF task (questions, answer options, species names where they are known, hints, seasons, months, buttons, messages, field labels) MUST be in Lithuanian; a Lithuanian species name MUST come from GBIF and MUST NOT be invented.
 - **FR-063:** The system MUST show a photo of an observation only if its licence and address are allowed (VT-032) and MUST show the licence and the source of the photo.
 - **FR-064:** The system MUST show the dataset name, the licence and the link to the GBIF record in a collapsible block „Šaltinis ir licencija“ of the observation card (changes the wording of FR-043).
 - **FR-001:** The server MUST provide `GET /api/my/tasks/{id}/help` for a student; the response contains the content of both stages.
 - **FR-002:** Only a student can call the endpoint, with the same access check as opening the task: a task of a locked group returns 403, a task of another class, a non-existent task and a task without an observation return 404; a teacher and an administrator get 403, a visitor 401.
-- **FR-003:** The server MUST take the content of the help only from the stored observations and tasks and MUST NOT contain the correct answer, the GBIF class, the coordinates of a protected species and the title or description of a photo.
+- **FR-003:** The server MUST take the content of the help only from the stored observations and tasks and MUST NOT contain the correct answer as text, the GBIF class, the coordinates of a protected species and the title or description of a photo.
 - **FR-004:** When GBIF tasks are created, the server MUST request the Lithuanian name of each different species named in a task question and the photo data from the already received observations; a failure of these extra data MUST NOT stop the creation of the tasks (NFR-020).
 - **FR-005:** The server MUST store the Lithuanian name and the photo data (the address, the licence, the source link) in the copy of the observation (NFR-021).
 
