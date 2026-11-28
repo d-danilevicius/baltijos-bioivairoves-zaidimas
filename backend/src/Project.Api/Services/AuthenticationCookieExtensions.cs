@@ -6,6 +6,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
 using Project.Api.Authorization;
+using Project.Api.Security;
 
 namespace Project.Api.Services;
 
@@ -22,7 +23,6 @@ public static class AuthenticationCookieExtensions
             options.Cookie.HttpOnly = true;
             options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
             options.Cookie.SameSite = SameSiteMode.Lax;
-            options.ExpireTimeSpan = TimeSpan.FromMinutes(30);
             options.SlidingExpiration = true;
 
             // Default events to avoid redirects for API endpoints
@@ -52,8 +52,9 @@ public static class AuthenticationCookieExtensions
             };
         });
 
-        // Configure TimeProvider injection into CookieAuthenticationOptions via a named configurator
-        services.AddSingleton<Microsoft.Extensions.Options.IConfigureOptions<CookieAuthenticationOptions>, CookieAuthenticationOptionsConfigurator>();
+        // Inactivity time, clock and the validation of the principal (absolute time, then security stamp)
+        services.AddSingleton<IConfigureOptions<CookieAuthenticationOptions>, SessionCookieConfigurator>();
+        services.AddSessionSecurityStamp();
 
         return services;
     }
@@ -61,29 +62,5 @@ public static class AuthenticationCookieExtensions
     private static bool IsApiRequest(HttpRequest req)
     {
         return req.Path.StartsWithSegments("/api", StringComparison.OrdinalIgnoreCase);
-    }
-
-    private class CookieAuthenticationOptionsConfigurator : Microsoft.Extensions.Options.IConfigureNamedOptions<CookieAuthenticationOptions>
-    {
-        private readonly System.TimeProvider _timeProvider;
-
-        public CookieAuthenticationOptionsConfigurator(System.TimeProvider timeProvider)
-        {
-            _timeProvider = timeProvider ?? System.TimeProvider.System;
-        }
-
-        public void Configure(string? name, CookieAuthenticationOptions options)
-        {
-            // Only configure the application scheme
-            if (name is null)
-                return;
-
-            if (!string.Equals(name, IdentityConstants.ApplicationScheme, StringComparison.Ordinal))
-                return;
-
-            options.TimeProvider = _timeProvider;
-        }
-
-        public void Configure(CookieAuthenticationOptions options) => Configure(Options.DefaultName, options);
     }
 }
