@@ -42,7 +42,11 @@ public class RegistrationApiFixture : WebApplicationFactory<Program>, Xunit.IAsy
         {
             var dict = new Dictionary<string, string?>(StringComparer.Ordinal)
             {
-                ["ConnectionStrings:Default"] = _container.GetConnectionString()
+                ["ConnectionStrings:Default"] = _container.GetConnectionString(),
+                // Many tests log in, register and join from the same test address; the tests of the limits set low values later.
+                ["RateLimits:LoginPerMinute"] = "10000",
+                ["RateLimits:JoinClassPerMinute"] = "10000",
+                ["RateLimits:RegisterPerMinute"] = "10000"
             };
             cfg.AddInMemoryCollection(dict);
         });

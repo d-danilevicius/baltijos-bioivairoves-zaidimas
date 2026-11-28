@@ -92,7 +92,7 @@ public class LoginServiceTests
     }
 
     [Fact]
-    public async Task SessionCookieOptions_AreSlidingWithThirtyMinuteExpiration()
+    public async Task SessionCookieOptions_AreSlidingWithFifteenMinuteExpiration()
     {
         using var factory = await Registration.TestServiceFactory.CreateAsync();
         using var scope = factory.ServiceProvider.CreateScope();
@@ -100,7 +100,7 @@ public class LoginServiceTests
         var optionsMonitor = scope.ServiceProvider.GetRequiredService<IOptionsMonitor<CookieAuthenticationOptions>>();
         var options = optionsMonitor.Get(IdentityConstants.ApplicationScheme);
 
-        Assert.Equal(TimeSpan.FromMinutes(30), options.ExpireTimeSpan);
+        Assert.Equal(TimeSpan.FromMinutes(15), options.ExpireTimeSpan);
         Assert.True(options.SlidingExpiration);
     }
 }

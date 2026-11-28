@@ -106,7 +106,7 @@ public class AuthMeEndpointTests : IClassFixture<AccessControlApiFixture>
         var loginResponse = await helper.LoginAsync(email, password);
         Assert.Equal(HttpStatusCode.OK, loginResponse.StatusCode);
 
-        _fixture.TestTimeProvider.Advance(TimeSpan.FromMinutes(31));
+        _fixture.TestTimeProvider.Advance(TimeSpan.FromMinutes(16));
 
         var response = await client.GetAsync("/api/auth/me");
 
