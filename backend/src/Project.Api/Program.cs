@@ -28,6 +28,7 @@ builder.Services.AddProjectIdentity(builder.Configuration);
 builder.Services.AddApplicationServices();
 builder.Services.AddGbifClient(builder.Configuration);
 builder.Services.AddRequestLimits();
+builder.Services.AddProxyHeaders();
 
 // Antiforgery configuration
 builder.Services.AddCsrfProtection();
@@ -42,6 +43,7 @@ builder.Services.AddCors(options =>
 
 var app = builder.Build();
 
+app.UseProxyHeaders();
 app.UseExceptionHandler();
 if (!app.Environment.IsDevelopment())
 {
