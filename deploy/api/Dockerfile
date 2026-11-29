@@ -9,7 +9,8 @@ RUN dotnet tool install --global dotnet-ef --version 10.0.0
 ENV PATH="$PATH:/root/.dotnet/tools"
 
 COPY backend/src/Project.Api/Project.Api.csproj backend/src/Project.Api/
-RUN dotnet restore backend/src/Project.Api/Project.Api.csproj
+# --runtime: the migration bundle is built for linux-x64 and needs this target in the restore result.
+RUN dotnet restore backend/src/Project.Api/Project.Api.csproj --runtime linux-x64
 
 COPY backend/src/Project.Api/ backend/src/Project.Api/
 RUN dotnet publish backend/src/Project.Api/Project.Api.csproj \
