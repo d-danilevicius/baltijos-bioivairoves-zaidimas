@@ -15,6 +15,9 @@ failed=0
 pass() { echo "PASS: $1"; }
 skip() { echo "SKIP: $1"; }
 fail() { echo "FAIL: $1"; failed=1; }
+# check "<passed text>" "<failed text>" <command...> : passes when the command succeeds
+check() { local passed="$1" failed_text="$2"; shift 2; if "$@"; then pass "$passed"; else fail "$failed_text"; fi; }
+equals() { [ "$1" = "$2" ]; }
 
 status_of() { curl "${curl_options[@]}" --path-as-is --output /dev/null --write-out '%{http_code}' "$@"; }
 body_of() { curl "${curl_options[@]}" --path-as-is "$@"; }
@@ -31,7 +34,7 @@ else
 fi
 
 # 2. The live check answers
-[ "$(status_of "$base_url/api/health")" = "200" ] && pass "/api/health answers 200" || fail "/api/health does not answer 200"
+check "/api/health answers 200" "/api/health does not answer 200" equals "$(status_of "$base_url/api/health")" 200
 
 # 3. The readiness check is not served publicly (also in other forms)
 for path in /api/health/ready /api/health/ready/ /API/HEALTH/READY //api/health/ready /api/./health/ready '/api/health/ready%2F'; do
@@ -63,27 +66,27 @@ done
 # 6. Headers of a web page
 page_headers="$(headers_of "$base_url/")"
 for name in Strict-Transport-Security Content-Security-Policy X-Content-Type-Options Referrer-Policy; do
-  [ "$(header_count "$page_headers" "$name")" = "1" ] && pass "web page has one $name" || fail "web page does not have exactly one $name"
+  check "web page has one $name" "web page does not have exactly one $name" equals "$(header_count "$page_headers" "$name")" 1
 done
 csp="$(printf '%s\n' "$page_headers" | grep -i '^content-security-policy:')"
-echo "$csp" | grep -q "frame-ancestors 'none'" && pass "CSP has frame-ancestors 'none'" || fail "CSP has no frame-ancestors 'none'"
-echo "$csp" | grep -q "unsafe-inline" && fail "CSP contains 'unsafe-inline'" || pass "CSP has no 'unsafe-inline'"
+check "CSP has frame-ancestors 'none'" "CSP has no frame-ancestors 'none'" grep -q "frame-ancestors 'none'" <<<"$csp"
+if grep -q "unsafe-inline" <<<"$csp"; then fail "CSP contains 'unsafe-inline'"; else pass "CSP has no 'unsafe-inline'"; fi
 
 # 7. Headers of the API (feature 026), each exactly once
 api_headers="$(headers_of "$base_url/api/health")"
 for name in X-Content-Type-Options Referrer-Policy Content-Security-Policy X-Frame-Options; do
-  [ "$(header_count "$api_headers" "$name")" = "1" ] && pass "/api has one $name" || fail "/api does not have exactly one $name"
+  check "/api has one $name" "/api does not have exactly one $name" equals "$(header_count "$api_headers" "$name")" 1
 done
-[ "$(header_count "$api_headers" Strict-Transport-Security)" = "1" ] && pass "/api has one Strict-Transport-Security" || fail "/api does not have exactly one Strict-Transport-Security"
+check "/api has one Strict-Transport-Security" "/api does not have exactly one Strict-Transport-Security" equals "$(header_count "$api_headers" Strict-Transport-Security)" 1
 
 # 8. A foreign origin gets no CORS permission
 cors="$(headers_of -H 'Origin: https://evil.example' "$base_url/api/health" | grep -ic '^access-control-allow-origin:')"
-[ "$cors" = "0" ] && pass "a foreign Origin gets no CORS header" || fail "a foreign Origin gets a CORS header"
+check "a foreign Origin gets no CORS header" "a foreign Origin gets a CORS header" equals "$cors" 0
 
 # 9. Ports that listen on the server
 if command -v ss >/dev/null 2>&1; then
   open_ports="$(ss -ltnH | awk '{print $4}' | grep -Ev '^(127\.|\[::1\]|::1)' | sed 's/.*://' | sort -u | grep -Ev '^(22|80|443)$')"
-  [ -z "$open_ports" ] && pass "only ports 22, 80 and 443 listen" || fail "other ports listen: $(echo "$open_ports" | tr '\n' ' ')"
+  check "only ports 22, 80 and 443 listen" "other ports listen: $(echo "$open_ports" | tr '\n' ' ')" test -z "$open_ports"
 else
   skip "ss is not available, the listening ports are not checked"
 fi
@@ -91,7 +94,7 @@ fi
 # 10. Containers: ports, health, network, keys, logs
 for service in db migrate api; do
   ids="$($compose ps -a -q "$service" 2>/dev/null)"
-  if [ -n "$ids" ] && ! docker inspect --format '{{json .NetworkSettings.Ports}}' $ids | grep -q 'HostPort'; then
+  if [ -n "$ids" ] && ! docker inspect --format '{{json .NetworkSettings.Ports}}' "$ids" | grep -q 'HostPort'; then
     pass "$service publishes no port"
   else
     fail "$service publishes a port or is missing"
@@ -102,19 +105,27 @@ for id in $($compose ps -a -q 2>/dev/null); do
   name="$(docker inspect --format '{{index .Config.Labels "com.docker.compose.service"}}' "$id")"
   state="$(docker inspect --format '{{.State.Status}} {{.State.ExitCode}} {{if .State.Health}}{{.State.Health.Status}}{{end}}' "$id")"
   if [ "$name" = "migrate" ]; then
-    [ "$state" = "exited 0 " ] && pass "migrate finished successfully" || fail "migrate state: $state"
+    check "migrate finished successfully" "migrate state: $state" equals "$state" "exited 0 "
   else
-    echo "$state" | grep -Eq '^running 0 (healthy)?$' && pass "$name is running and healthy" || fail "$name state: $state"
+    check "$name is running and healthy" "$name state: $state" grep -Eq '^running 0 (healthy)?$' <<<"$state"
   fi
   logging="$(docker inspect --format '{{.HostConfig.LogConfig.Config}}' "$id")"
-  echo "$logging" | grep -q 'max-size' && echo "$logging" | grep -q 'max-file' && pass "$name has log rotation" || fail "$name has no log rotation"
+  if grep -q 'max-size' <<<"$logging" && grep -q 'max-file' <<<"$logging"; then pass "$name has log rotation"; else fail "$name has no log rotation"; fi
 done
 
-$compose exec -T db bash -c 'timeout 3 bash -c "exec 3<>/dev/tcp/1.1.1.1/443"' >/dev/null 2>&1 \
-  && fail "db can reach the internet" || pass "db cannot reach the internet"
-$compose exec -T api curl -fsS -m 10 -o /dev/null 'https://api.gbif.org/v1/occurrence/search?limit=0' >/dev/null 2>&1 \
-  && pass "api can reach GBIF" || fail "api cannot reach GBIF"
+if $compose exec -T db bash -c 'timeout 3 bash -c "exec 3<>/dev/tcp/1.1.1.1/443"' >/dev/null 2>&1; then
+  fail "db can reach the internet"
+else
+  pass "db cannot reach the internet"
+fi
+if $compose exec -T api curl -fsS -m 10 -o /dev/null 'https://api.gbif.org/v1/occurrence/search?limit=0' >/dev/null 2>&1; then
+  pass "api can reach GBIF"
+else
+  fail "api cannot reach GBIF"
+fi
 
+# The single quotes are intended: the command is expanded inside the container.
+# shellcheck disable=SC2016
 keys="$($compose exec -T api sh -c 'echo "$(id -u) $(stat -c "%u %a" /keys)"; test -w /keys && echo writable' 2>/dev/null | tr '\n' ' ')"
 read -r process_user keys_owner keys_mode writable <<<"$keys"
 if [ -n "$process_user" ] && [ "$process_user" != "0" ] && [ "$keys_owner" = "$process_user" ] && [ "$writable" = "writable" ] && [ "${keys_mode: -1}" = "0" ]; then
