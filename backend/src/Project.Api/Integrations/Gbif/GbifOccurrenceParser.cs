@@ -55,7 +55,9 @@ public static class GbifOccurrenceParser
             .Select(entry => new GbifPhoto(
                 ReadString(entry, "identifier") ?? string.Empty,
                 ReadString(entry, "license"),
-                ReadString(entry, "references")))
+                ReadString(entry, "references"),
+                ReadString(entry, "creator"),
+                ReadString(entry, "rightsHolder")))
             .Where(photo => photo.Url.Length > 0)
             .ToList();
     }
