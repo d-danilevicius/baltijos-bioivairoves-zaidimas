@@ -8,5 +8,6 @@ export const HttpStatus = {
   NotFound: 404,
   Conflict: 409,
   UnprocessableEntity: 422,
+  TooManyRequests: 429,
   BadGateway: 502,
 } as const

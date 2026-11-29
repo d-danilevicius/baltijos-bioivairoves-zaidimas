@@ -1,7 +1,10 @@
-export const invalidCredentials = 'Neteisingas el. paštas arba slaptažodis.'
+export const invalidCredentials =
+  'Neteisingas el. paštas ar slaptažodis arba paskyra laikinai užrakinta. Bandykite vėliau.'
 export const accountBlocked = 'Paskyra užblokuota. Kreipkitės į administratorių.'
 export const emailRequired = 'Įveskite el. pašto adresą.'
 export const passwordRequired = 'Įveskite slaptažodį.'
+export const emailTooLong = 'El. paštas negali būti ilgesnis nei 254 simboliai.'
+export const passwordTooLong = 'Slaptažodis negali būti ilgesnis nei 128 simboliai.'
 export const loginFailedLater = 'Nepavyko prisijungti. Bandykite vėliau.'
 export const loginRequired = 'Prisijunkite, kad galėtumėte tęsti.'
 export const logoutFailed = 'Nepavyko atsijungti. Bandykite vėliau.'
