@@ -5,6 +5,7 @@
 # BACKUP_REMOTE must be an rclone crypt remote, so the files outside the server are encrypted.
 # The old backups are removed only after the new one was created and copied successfully.
 set -euo pipefail
+umask 077  # the dumps hold personal data: only the owner can read the files and folders
 
 kind="${1:-}"
 case "$kind" in
