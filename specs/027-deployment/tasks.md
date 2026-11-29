@@ -2,8 +2,8 @@
 
 **Specification:** `specs/027-deployment/spec.md`
 **Plan:** `specs/027-deployment/plan.md`
-**Depends on features:** 010-gbif-task-generation, 023-openapi-documentation, 025-gbif-help, 026-production-readiness
-**Tags:** `[US1]` = User Story 1 (the public site over HTTPS); `[US2]` = User Story 2 (safe production configuration); `[US3]` = User Story 3 (first deployment, update, restart, rollback); `[US4]` = User Story 4 (backups and a real restore); `[US5]` = User Story 5 (the server is protected); `[US6]` = User Story 6 (deployment checks and the checks left from feature 026)
+**Depends on features:** 001-registration, 010-gbif-task-generation, 023-openapi-documentation, 025-gbif-help, 026-production-readiness
+**Tags:** `[US1]` = User Story 1 (the public site over HTTPS); `[US2]` = User Story 2 (safe production configuration); `[US3]` = User Story 3 (first deployment, update, restart, rollback); `[US4]` = User Story 4 (backups and a real restore); `[US5]` = User Story 5 (the server is protected); `[US7]` = User Story 7 (BETA release for invited adult testers); `[US6]` = User Story 6 (deployment checks and the checks left from feature 026)
 
 Do the tasks in order. Each phase depends on the previous one. Tests and checks are written before the implementation. Paths in `Api/`, `Integ/` mean `backend/src/Project.Api/` and `backend/tests/Project.IntegrationTests/`; `deploy/` is the new folder of the deployment files. Nothing is committed, pushed or merged by the AI; the Pull Request is opened only with the permission of the user.
 
@@ -42,3 +42,40 @@ Do the tasks in order. Each phase depends on the previous one. Tests and checks 
 - [x] T022 [US4] Make the backup and restore test: `backup.sh daily`, `weekly` and `pre-migration` with real local data and a local `rclone crypt` remote; the files are encrypted; read them with a clean `rclone` configuration made from the saved passwords; restore one file into a separate database with `restore.sh`; compare the row counts; check that the retention removes only old files; write the date and the result in `docs/deployment.md`
 - [x] T023 Run `dotnet build backend/Project.slnx`, `dotnet test backend/Project.slnx` and the `dotnet format` check; run `npm run lint`, `npm test` and `npm run build` in `frontend/` to confirm that nothing changed there
 - [ ] T024 Review `git diff`, confirm that no secret, real domain, real server address, real backup target or password is included in the files or in the Git history of this branch, and prepare the Pull Request text with the separate AI review evidence; the Pull Request is opened only after the user's permission
+
+## BETA addition (user story 7)
+
+Do these tasks before T024; T024 stays the last task (the diff review and the Pull Request text, which must also be updated for this addition). Paths in `FE/` mean `frontend/src/`, `Unit/` means `backend/tests/Project.UnitTests/`.
+
+### Data
+
+- [ ] T025 [US7] Check the GBIF `media` fields on a real answer (an observation with a photo from the allowed host): which of `creator`, `rightsHolder` and `license` are filled; write the result in the section “Technical notes of the addition” of the plan – `specs/027-deployment/plan.md`
+- [ ] T026 [US7] Add the nullable columns `PhotoCreator` and `PhotoRightsHolder` (maximum 200 characters) and the migration `AddObservationPhotoCredit` – `Api/Entities/Observation.cs`, `Api/Data/Configurations/ObservationConfiguration.cs`, `Api/Migrations/`
+
+### Tests (written first) (depends on: Data)
+
+- [ ] T027 [US7] Unit tests of the registration gate: open outside Production without a code; closed in Production without a code; correct code and confirmation; wrong, missing and different-case code; no confirmation – `Unit/Registration/RegistrationGateTests.cs`
+- [ ] T028 [US7] Integration tests of the registration with the code: 201, 400 for a wrong or missing code and for no confirmation; Production without a code closes the registration and an existing user logs in; the answer and the logs do not contain the code; an existing e-mail is not revealed without the code; update the existing registration tests for the new fields – `Integ/Registration/RegistrationInviteTests.cs`
+- [ ] T029 [US7] Unit tests of the photo credit: `PhotoPolicy` (CC BY and CC BY-NC need a creator, the rights holder does not replace it, CC0 needs none, empty and too long values, `LicenceUrl`), the parser (`creator` and `rightsHolder` read separately) and the help builder (an old record without a creator and with CC BY shows no photo; with CC0 it does) – `Unit/Gbif/`, `Unit/Help/`
+- [ ] T030 [US7] Integration tests: the GBIF task creation stores the creator and the rights holder; the help answer contains them and the licence link; an observation without a creator and with CC BY has no photo – `Integ/Help/`, `Integ/Gbif/`
+- [ ] T031 [US7] Frontend tests: the banner and the footer for a visitor and a logged-in user (once); `/about` is public with its sections and the notes of unconfirmed facts; the registration form with the two new fields, labels and text errors; the hint card with the creator, the rights holder, the licence link and the source link; `THIRD_PARTY_NOTICES.txt` exists and names Leaflet and React – `FE/tests/PageLayout.test.tsx`, `AboutPage.test.tsx`, `RegisterPage.test.tsx`, `validateRegistration.test.ts`, `registrationMessage.test.ts`, `HintCard.test.tsx`, `thirdPartyNotices.test.ts`
+- [ ] T032 [US7] Extend the deployment check before the files that it checks: `X-Robots-Tag` on a web page and on `/api`; `/about` returns the application page; `/THIRD_PARTY_NOTICES.txt` answers 200 with `text/plain` and contains “Leaflet” – `deploy/check-deployment.sh`
+
+### Implementation (depends on: Tests)
+
+- [ ] T033 [US7] Add the registration gate: `RegistrationOptions`, `RegistrationGate`, the two new request properties, the call in `RegistrationService` before the conflict checks, the registration in the service collection and `Registration:InviteCode` in the settings – `Api/Services/RegistrationOptions.cs`, `Api/Services/RegistrationGate.cs`, `Api/Services/RegistrationService.cs`, `Api/DTOs/Requests/RegisterRequest.cs`, `Api/Services/ServiceCollectionExtensions.cs`, `Api/appsettings.json`
+- [ ] T034 [US7] Add the photo credit: read and store `creator` and `rightsHolder` separately, require a creator for CC BY and CC BY-NC in the one rule of `PhotoPolicy`, apply the same rule when a photo is shown, add the licence link and the credit to the help answer; if the work takes too long, approve only CC0 photos and record it – `Api/Integrations/Gbif/GbifPhoto.cs`, `GbifOccurrenceParser.cs`, `Api/Services/Gbif/PhotoPolicy.cs`, `SuitableOccurrence.cs`, `TaskHintBuilder.cs`, `Api/DTOs/Responses/Gbif/HelpPhotoResponse.cs`
+- [ ] T035 [US7] Add the BETA notice and the footer to the shared layout – `FE/components/betaBanner.tsx`, `FE/components/siteFooter.tsx`, `FE/components/pageLayout.tsx`, `FE/helpers/siteMessage.ts`
+- [ ] T036 [US7] Add the public page `/about` with the sections of the specification; unconfirmed facts show the note and are not invented; the cookies section lists only what the code uses – `FE/pages/AboutPage.tsx`, `FE/helpers/aboutMessage.ts`, `FE/app.tsx`
+- [ ] T037 [US7] Add the invitation code field, the adult confirmation and the link to the testing conditions to the registration form – `FE/pages/RegisterPage.tsx`, `FE/helpers/validateRegistration.ts`, `FE/helpers/registrationMessage.ts`, `FE/api/authApi.ts`, `FE/types/auth.ts`
+- [ ] T038 [US7] Show the creator, the rights holder, the licence link and the source link in the hint card – `FE/types/help.ts`, `FE/helpers/helpMessage.ts`, `FE/components/hintCard.tsx`
+- [ ] T039 [US7] Write “© OpenStreetMap contributors” in the map attribution; ask the user for the origin and licence of `background-muted.jpg` and, when they are not confirmed, replace it with a plain CSS background and remove the image – `FE/components/locationMap.tsx`, `FE/styles.css`, `FE/assets/background-muted.jpg`
+- [ ] T040 [US7] Make `THIRD_PARTY_NOTICES.txt` once with a one-time tool (licence names and required texts of the browser libraries, licence names of the server libraries, each checked in its package) and link it from `/about` – `frontend/public/THIRD_PARTY_NOTICES.txt`
+- [ ] T041 [US7] Add `X-Robots-Tag: noindex, nofollow` to the Caddyfile, `Registration__InviteCode: ${REGISTRATION_INVITE_CODE:-}` to the Compose file and the placeholder to the settings template – `deploy/web/Caddyfile`, `deploy/docker-compose.yml`, `deploy/.env.example`
+- [ ] T042 [US7] Update `docs/deployment.md` (the invitation code, removing `X-Robots-Tag`, the notices file, the list “Before the public launch”), README, `docs/architecture.md`, `docs/security-review.md`, and the specification of feature 025 and VT-032 in `docs/requirements.md` – `docs/`, `README.md`, `specs/025-gbif-help/spec.md`
+
+### Verification (depends on: Implementation)
+
+- [ ] T043 [US7] Run `dotnet build` and `dotnet test backend/Project.slnx`, the `dotnet format` check, `npm run lint`, `npm test` and `npm run build`, `docker compose config`, `caddy validate`, `bash -n` and `shellcheck`
+- [ ] T044 [US7] Start the stack locally and run `deploy/check-deployment.sh`; check the registration with the correct and the wrong code, the banner, the footer, `/about`, the Content Security Policy in the browser with a photo credit, and `/THIRD_PARTY_NOTICES.txt` served by Caddy
+- [ ] T045 [US7] On the test server: `update.sh`, `curl -I` for `X-Robots-Tag`, the notices file, the registration closed without the code and open with it, and a login of an existing user; record the results in `docs/deployment.md`
