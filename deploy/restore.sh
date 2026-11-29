@@ -25,6 +25,11 @@ set -a
 set +a
 compose="${COMPOSE:-docker compose --env-file deploy/.env -f deploy/docker-compose.yml}"
 
+# The file must be a readable PostgreSQL archive; this is checked before anything is deleted.
+# shellcheck disable=SC2086
+$compose exec -T db pg_restore --list < "$dump" > /dev/null 2>&1 \
+  || { echo "The file '$dump' is not a readable PostgreSQL backup. Nothing was changed." >&2; exit 1; }
+
 # shellcheck disable=SC2086
 psql_in() { $compose exec -T db psql -U "$POSTGRES_USER" -d "$1" -v ON_ERROR_STOP=1 -tA -c "$2" < /dev/null; }
 

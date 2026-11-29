@@ -90,7 +90,7 @@ nano deploy/.env
 | `EDGE_SUBNET`, `CADDY_IP`, `EDGE_IP_RANGE` | `/29` network of `web` and `api`, a free address in it for Caddy, and a `/30` range of the same network for the automatic addresses (it must not contain `CADDY_IP`; for `172.28.0.0/29` use `172.28.0.2` and `172.28.0.4/30`) |
 | `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD` | database; use letters and digits only in the password (it is part of the connection string) |
 | `PHOTO_HOST` | host of the GBIF photos; used by the API (`Gbif:PhotoHosts`) and by the Content Security Policy |
-| `APP_VERSION` | version of the images; `update.sh` sets it from the Git commit and writes it into `deploy/.env` after a successful start |
+| `APP_VERSION` | version of the images; `update.sh` sets it from the Git commit and writes it into `deploy/.env` as soon as the migrations succeeded |
 | `BACKUP_DIR`, `BACKUP_REMOTE` | local backup folder and the `rclone crypt` remote (see "Backups") |
 
 ### Running the scripts (sudo)
@@ -164,8 +164,8 @@ sx deploy/update.sh
 5. Stops the `api` container.
 6. Makes a backup (`deploy/backup.sh pre-migration`). When the backup cannot be made, the migration does not run and the API stays stopped.
 7. Runs the migrations (`dc run --rm migrate`). When they fail, the new API is not started and the API stays stopped.
-8. Starts `api` and `web` and waits until the API is healthy.
-9. Writes the new `APP_VERSION` into `deploy/.env`, so that every later `dc` command (for example `dc up -d`) uses the deployed images and does not return to the previous version.
+8. Writes the new `APP_VERSION` into `deploy/.env` as soon as the migrations succeeded, so that the file always matches the migrated database and every later `dc` command (for example `dc up -d`) uses the deployed images and does not return to the previous version, also when the new API does not become healthy.
+9. Starts `api` and `web` and waits until the API is healthy.
 10. Runs `deploy/check-deployment.sh`.
 
 When step 6 or 7 fails, the application is stopped on purpose. Read the message, then follow "Rollback".
@@ -203,7 +203,7 @@ dc up -d api web
 sx deploy/check-deployment.sh https://<domain>
 ```
 
-`restore.sh` asks to type the database name, because the production database is deleted and created again. Data that users saved after the backup are lost; the time of the backup is in the file name.
+`restore.sh` first checks that the file is a readable PostgreSQL backup (`pg_restore --list`) and asks to type the database name, because the production database is deleted and created again. When the restore fails after the deletion, the database is incomplete: run `restore.sh` again with `--replace` and another backup file. Data that users saved after the backup are lost; the time of the backup is in the file name.
 
 ## 8. Backups
 
@@ -215,7 +215,7 @@ Three kinds of backups of the PostgreSQL database (`pg_dump`, custom format):
 | `weekly` | every Sunday (cron) | 29 days (one more than the promised 4 weeks) |
 | `pre-migration` | in `update.sh` before the migrations | 29 days |
 
-Every backup is written to `${BACKUP_DIR}/<kind>/` and copied to `${BACKUP_REMOTE}/<kind>/` outside the server. `BACKUP_REMOTE` is an `rclone crypt` remote, so the content and the names of the files are encrypted before they leave the server. Old files (local and remote) are removed only after the new backup was created and copied. A failure stops the script with an error and is written with the date to `${BACKUP_DIR}/backup.log`. Backup files are never added to Git.
+Every backup is written to `${BACKUP_DIR}/<kind>/` and copied to `${BACKUP_REMOTE}/<kind>/` outside the server. `BACKUP_REMOTE` is an `rclone crypt` remote, so the content and the names of the files are encrypted before they leave the server; `backup.sh` stops with an error when it is not a `crypt` remote. Old files (local and remote) are removed only after the new backup was created and copied. A failure stops the script with an error and is written with the date to `${BACKUP_DIR}/backup.log`. Backup files are never added to Git.
 
 ### 8.1 Set up the encrypted remote
 
@@ -247,13 +247,12 @@ The tests of feature 027 used a folder on the same server as the `crypt` remote:
 
 ## 9. Restore test
 
-Restore always goes into a separate database; the running database is not touched. Use a clean `rclone` configuration made from the saved passwords (not the file from the server) to prove that the backups can be read without the server:
+Restore always goes into a separate database; the running database is not touched. Use a clean `rclone` configuration made from the saved passwords (not the file from the server) to prove that the backups can be read without the server. Type the passwords at the prompts of `rclone config`, never in the command line (they would stay in the shell history and be visible in the process list):
 
 ```bash
 umask 077
 export RCLONE_CONFIG="$(mktemp --suffix=.conf)"      # a new, empty configuration
-rclone config create offsite <type> <settings of the storage>
-rclone config create backup-crypt crypt remote offsite:<bucket-or-folder> password '<saved password>' password2 '<saved salt>'
+rclone config                                        # create `offsite` and `backup-crypt` as in 8.1; type the saved passwords at the prompts
 rclone lsf backup-crypt:baltijos/daily/              # the names are decrypted
 mkdir -p /tmp/restore && rclone copy backup-crypt:baltijos/daily/<file>.dump /tmp/restore/
 sx deploy/restore.sh /tmp/restore/<file>.dump restore_test

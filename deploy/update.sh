@@ -47,6 +47,14 @@ $compose stop api
 $compose run --rm migrate \
   || stop "the migration failed. The api is stopped. See the rollback in docs/deployment.md."
 
+# Keep the deployed version in deploy/.env as soon as the schema is migrated: every later "docker compose" command
+# reads it and must use the images that match the schema, also when the new API does not become healthy.
+if grep -q '^APP_VERSION=' deploy/.env; then
+  sed -i --follow-symlinks "s/^APP_VERSION=.*/APP_VERSION=$APP_VERSION/" deploy/.env
+else
+  echo "APP_VERSION=$APP_VERSION" >> deploy/.env
+fi
+
 # 8. Start and wait for the health check.
 # shellcheck disable=SC2086
 $compose up -d api web
@@ -57,13 +65,6 @@ for _ in $(seq 1 30); do
   sleep 5
 done
 [ "${status:-}" = "healthy" ] || stop "the api is not healthy after the update. Check: docker compose logs api."
-
-# Keep the deployed version in deploy/.env: every later "docker compose" command reads it and must use these images.
-if grep -q '^APP_VERSION=' deploy/.env; then
-  sed -i --follow-symlinks "s/^APP_VERSION=.*/APP_VERSION=$APP_VERSION/" deploy/.env
-else
-  echo "APP_VERSION=$APP_VERSION" >> deploy/.env
-fi
 
 # 9. Final check.
 "$root/deploy/check-deployment.sh" "https://$DOMAIN"

@@ -34,6 +34,12 @@ fail() { log "FAILED - $1"; rm -f "$partial"; exit 1; }
 
 mkdir -p "$target_dir"
 
+# 0. The remote must be an rclone crypt remote (name:path); a plain remote would receive the dump unencrypted.
+remote_name="${BACKUP_REMOTE%%:*}"
+if [ "$remote_name" = "$BACKUP_REMOTE" ] || ! rclone listremotes --long | grep -Eq "^${remote_name}: +crypt\$"; then
+  fail "BACKUP_REMOTE is not an rclone crypt remote"
+fi
+
 # 1. Dump (custom format). A failed or empty dump is never kept.
 # shellcheck disable=SC2086
 $compose exec -T db pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" --format=custom > "$partial" \
