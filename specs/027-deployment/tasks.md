@@ -34,7 +34,7 @@ Do the tasks in order. Each phase depends on the previous one. Tests and checks 
 
 ## Verification (depends on: Implementation)
 
-- [ ] T017 Run `docker compose -f deploy/docker-compose.yml config`, `caddy validate` for the Caddyfile, and `bash -n` and `shellcheck` for the scripts
+- [x] T017 Run `docker compose -f deploy/docker-compose.yml config`, `caddy validate` for the Caddyfile, and `bash -n` and `shellcheck` for the scripts
 - [ ] T018 [US1] [US2] [US6] Start the whole stack locally with `DOMAIN=localhost` and run `deploy/check-deployment.sh https://localhost`; every item must pass
 - [ ] T019 [US2] [US6] Check the Content Security Policy in the browser on the local stack: home, registration, login, profile, class list, class information, task creation with the location map and the OpenStreetMap tiles, task list, a task with its help and a GBIF photo, the confirmation dialog; the console has no policy violation; record in the plan whether any relaxation was needed and why
 - [ ] T020 [US1] Check the development setup: `npm run dev` with the local API; login, class creation and a task page work through the Vite proxy with no CORS error
