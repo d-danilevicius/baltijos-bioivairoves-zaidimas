@@ -30,7 +30,7 @@ Do the tasks in order. Each phase depends on the previous one. Tests and checks 
 - [x] T013 [US3] Write the update script (clean working tree, `APP_VERSION` from the commit, build, label comparison of `api` and `migrate`, stop `api`, `backup.sh pre-migration`, migration, start `api` and `web`, check; the migration does not run when the pre-migration backup fails, and `api` is not started when a step fails) – `deploy/update.sh`
 - [x] T014 [US3] [US5] Write `docs/deployment.md`, part 1: infrastructure, the server preparation checklist (SSH keys, firewall, automatic updates, normal user, file permissions), the files and templates, the **first deployment** – `docs/deployment.md`
 - [x] T015 [US3] [US4] [US6] Write `docs/deployment.md`, part 2: the **update of a running application** (separate section), the rollback, the backups and where the `rclone` configuration and the passwords are kept, the restore test and the table of tests, the deployment check, the security checks left from feature 026 with the expected results (FR-019), troubleshooting – `docs/deployment.md`
-- [ ] T016 Update README (section “Deployment”, the `Cors:AllowedOrigins` line), `docs/architecture.md` (feature 027 in the list and in the plan summary table) and `docs/security-review.md` (the CORS lines and the row of the deployment items) – `README.md`, `docs/architecture.md`, `docs/security-review.md`
+- [x] T016 Update README (section “Deployment”, the `Cors:AllowedOrigins` line), `docs/architecture.md` (feature 027 in the list and in the plan summary table) and `docs/security-review.md` (the CORS lines and the row of the deployment items) – `README.md`, `docs/architecture.md`, `docs/security-review.md`
 
 ## Verification (depends on: Implementation)
 

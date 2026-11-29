@@ -9,6 +9,7 @@ Educational field game for schools, nature centres and regional parks. A teacher
 - [Requirements](docs/requirements.md) – scope, functional and non-functional requirements, business rules
 - [User experience, flows and wireframes](docs/ux.md)
 - [Architecture and feature list](docs/architecture.md)
+- [Deployment](docs/deployment.md) – server, Docker Compose, update, rollback, backups and checks
 - `specs/NNN-name/` – specification, plan and tasks of each feature
 - [AGENTS.md](AGENTS.md) and [constitution](.specify/memory/constitution.md) – rules for AI-assisted development
 
@@ -128,7 +129,7 @@ Other checks: `dotnet format backend/Project.slnx --verify-no-changes --exclude 
 | Setting | Where | Purpose |
 |---|---|---|
 | `ConnectionStrings:Default` | user secrets or environment variable `ConnectionStrings__Default` | PostgreSQL connection |
-| `Cors:AllowedOrigins` | `appsettings.json` or `Cors__AllowedOrigins__0` | Allowed browser origins |
+| `Cors:AllowedOrigins` | `appsettings.json` or `Cors__AllowedOrigins__0` | Allowed browser origins; empty by default (the frontend and the API use one origin: Caddy in production, the Vite proxy in development). Add an origin only for a real need |
 | `Gbif:BaseUrl` | `appsettings.json` | GBIF API address (default https://api.gbif.org/v1/) |
 | `Gbif:TimeoutSeconds` | `appsettings.json` | GBIF request timeout (default 10); one limit for the searches and the Lithuanian names together |
 | `Gbif:PhotoHosts` | `appsettings.json` | Allowed hosts of observation photos (default `inaturalist-open-data.s3.amazonaws.com`) |
@@ -161,4 +162,13 @@ The background image of the frontend (`frontend/src/assets/background-muted.jpg`
 
 ## Deployment
 
-Not defined yet.
+The application runs on one Ubuntu server with Docker Compose: Caddy (HTTPS, the React build, proxy of `/api`), the API, PostgreSQL and a one-off migration step. Only Caddy publishes ports (80 and 443). The files are in `deploy/`; the real settings are in `deploy/.env` on the server (template: `deploy/.env.example`, never commit the real file).
+
+```bash
+deploy/update.sh                                   # update of a running application
+deploy/backup.sh daily                             # backup (daily, weekly, pre-migration)
+deploy/restore.sh <dump-file> <database-name>      # restore into a separate database
+deploy/check-deployment.sh https://<domain>        # check after a deployment
+```
+
+Server preparation, the first deployment, the update, the rollback, the backups, the restore test and the security checks are described in [docs/deployment.md](docs/deployment.md).

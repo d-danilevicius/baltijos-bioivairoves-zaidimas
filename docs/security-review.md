@@ -50,14 +50,14 @@ Features 004–022 are not implemented yet. Where a risk belongs to a later feat
 - **Risk:** open CORS, unencrypted traffic, exposed documentation or secrets in configuration.
 - **Application area:** `Program.cs`, `appsettings.json`, `.gitignore`, `docker-compose.yml`.
 - **Existing protection:**
-  - CORS allows only the origins from `Cors:AllowedOrigins` (the local frontend `http://localhost:5173`); there is no `AllowAnyOrigin`.
+  - CORS allows only the origins from `Cors:AllowedOrigins`, which is empty by default (feature 027): the frontend and the API use one origin (Caddy in production, the Vite proxy in development); there is no `AllowAnyOrigin`. `CorsTests` check Production and Development.
   - `UseHttpsRedirection` is enabled and `UseHsts` is used outside Development.
   - The authentication cookie is `HttpOnly`, `Secure` (always) and `SameSite=Lax`.
   - The OpenAPI document and the Scalar page are mapped only in Development (production returns 404).
   - `.env`, `appsettings.Development.json`, `appsettings.Local.json` and `secrets.json` are in `.gitignore`. The connection string is kept in .NET user secrets. `.env.example` contains only a placeholder.
   - (Feature 026) The production environment does not start when `AllowedHosts` is empty or contains `*`, or when the Data Protection key folder is not usable. The security settings (lockout, request limits, session times, trusted proxies) are checked at the start; a zero, negative or out of range value stops the start. The responses of `/api` have `X-Content-Type-Options`, `Referrer-Policy`, `Content-Security-Policy` and `X-Frame-Options`.
   - (Feature 026) `X-Forwarded-For` and `X-Forwarded-Proto` are trusted only from the proxies and networks listed in `ForwardedHeaders`; with empty lists nothing is trusted.
-- **Remaining limitation:** `AllowedHosts` is `*` in `appsettings.json` for development (production refuses it). The production origin and host names, the headers of the web pages (CSP, HSTS, `Referrer-Policy: strict-origin-when-cross-origin`) and the restriction of `/api/health/ready` to the internal network belong to the deployment feature.
+- **Remaining limitation:** `AllowedHosts` is `*` in `appsettings.json` for development (production refuses it). The production origin and host names, the headers of the web pages (CSP, HSTS, `Referrer-Policy: strict-origin-when-cross-origin`) and the restriction of `/api/health/ready` to the internal network are set by the deployment (feature 027: `deploy/web/Caddyfile`, `deploy/docker-compose.yml`); the checks on the real server are listed in `docs/deployment.md` (section 11).
 - **Verification:** `GetOpenApiDocument_InProduction_ReturnsNotFound`, `ProductionConfigurationCheckTests`, `SecuritySettingsTests`, `ForwardedHeadersTests`, `HealthAndConfigurationTests`, cookie flag assertions in `LoginEndpointTests` and `SessionTimeTests`, `git ls-files | grep -i "env\|secret\|appsettings"` shows only `.env.example` and `appsettings.json`.
 
 ### 3.3 Software Supply Chain Failures
@@ -78,7 +78,7 @@ Features 004–022 are not implemented yet. Where a risk belongs to a later feat
 - **Application area:** ASP.NET Core Identity, cookie authentication.
 - **Existing protection:** passwords are hashed by the ASP.NET Core Identity password hasher; there is no custom cryptography. The cookie is protected by ASP.NET Core Data Protection and sent only over HTTPS (`Secure`).
 - **Existing protection (feature 026):** the Data Protection keys are stored in the folder `DataProtection:KeysPath` with a fixed application name; the production environment does not start without a usable folder, and a restart with the same folder keeps the sessions valid.
-- **Remaining limitation:** the keys are not encrypted at rest. The folder, its permissions and its backup belong to the deployment feature.
+- **Remaining limitation:** the keys are not encrypted at rest. The folder is the volume `api-keys` (owner `app`, mode 700, feature 027); the database backup is encrypted with `rclone crypt` (`docs/deployment.md`); the keys themselves are not backed up (their loss only ends the sessions).
 - **Verification:** code review (`ServiceCollectionExtensions.cs`, `AuthenticationCookieExtensions.cs`); no password column other than Identity's `PasswordHash`.
 
 ### 3.5 Injection
@@ -153,6 +153,6 @@ Registration (`RegisterRequest`) is validated on the server with data annotation
 | A copy of the cookie can work until the next security stamp check after a logout; a blocked account ends its sessions only when the block action updates the stamp | Feature 026 (mechanism), feature 021 (block action) |
 | 401 events are not logged | Not planned |
 | Login is exempt from the antiforgery check (login CSRF, accepted risk) | Recorded in `specs/002-login/research.md` |
-| Production host names, HTTPS certificate, key folder permissions and backup, the headers of the web pages, restriction of `/api/health/ready` | Deployment |
+| Production host names, HTTPS certificate, key folder permissions and backup, the headers of the web pages, restriction of `/api/health/ready` | Feature 027 (configuration and scripts); the checks on the real server in the final production test (`docs/deployment.md`, section 11) |
 | Dependency scan is manual | To be added to CI when time allows |
 | Photo metadata removal and protected species coordinates | Features 013 and 015 |

@@ -38,7 +38,7 @@ Every major dependency must have a clear reason for being included. Do not add a
 
 - **Code quality:** .editorconfig and dotnet format (C#); ESLint and Prettier (frontend).
 
-- **Running and checks:** docker-compose.yml for a local PostgreSQL; GitHub Actions for every pull request to main (NFR-026).
+- **Running and checks:** docker-compose.yml for a local PostgreSQL; GitHub Actions for every pull request to main (NFR-026); `deploy/` and `docs/deployment.md` for the production deployment (feature 027).
 
 - **External services:** GBIF Occurrence API (mandatory) and OpenStreetMap map tiles. There are no other external services.
 
@@ -326,7 +326,7 @@ Do not use technical layers such as Backend, Database, Controllers, or Frontend 
 
 **Example:** Good features: User Registration, User Login, Task Creation, Task Editing, Task Search. Bad features: Database, Controllers, Frontend.
 
-**Feature list (22, and 025-gbif-help and 026-production-readiness added later).** Every feature has its own branch and states which requirements (FR, NFR) and rules (VT) it covers. Every FR belongs to only one feature.
+**Feature list (22, and 025-gbif-help, 026-production-readiness and 027-deployment added later).** Every feature has its own branch and states which requirements (FR, NFR) and rules (VT) it covers. Every FR belongs to only one feature.
 
 | **Feature (branch)**                                               | **Requirements**                                                           | **Rules**                      |
 |--------------------------------------------------------------------|----------------------------------------------------------------------------|--------------------------------|
@@ -354,6 +354,7 @@ Do not use technical layers such as Backend, Database, Controllers, or Frontend 
 | 022-account-deletion Account deletion                              | FR-057; NFR-007, NFR-023                                                   | VT-007–VT-009                  |
 | 025-gbif-help GBIF help (two-stage hint)                           | FR-060–FR-064; NFR-020, NFR-021 (extended)                                 | VT-031–VT-033                  |
 | 026-production-readiness Production readiness (security hardening) | FR-006, NFR-004 (changed); requirements of specs/026-production-readiness/spec.md | VT-001, VT-002 of the feature specification |
+| 027-deployment Deployment (Docker Compose, Caddy, backups)         | NFR-002, NFR-019 (deployment part); requirements of specs/027-deployment/spec.md | None |
 
 The features go in the order of dependencies: 006 is needed by 007, 008, 009, 011, 014, 021 and 022; 003 is needed by all that return protected data.
 
@@ -596,6 +597,7 @@ Plan summary. Every plan is described in detail in the file specs/NNN-name/plan.
 | 022         | DELETE /api/admin/accounts/{id}                                                                     | All related data. Tests: deletion according to VT-008 and VT-009, the last administrator.                                                                                                  |
 | 025         | GET /api/my/tasks/{id}/help                                                                         | Observation (SpeciesKey, LithuanianName, PhotoUrl, PhotoLicense, PhotoSourceUrl); migration AddObservationHelpData. Tests: four task types, both stages, access rules (locked 403, another class 404, teacher 403, visitor 401), no answer or coordinates in the response, no GBIF request, names and photos saved when the tasks are created. |
 | 026         | GET /api/health/ready; request limits on POST /api/auth/register, POST /api/auth/login and POST /api/classes/join | No schema change and no migration (Identity lockout columns and SecurityStamp already exist); two new action names. Tests: lockout, request limits, forwarded headers, session times, security stamp, Data Protection, health and configuration. |
+| 027         | None (Caddy routes `/api` to the API and does not serve `/api/health/ready`) | No schema change and no migration; the default `Cors:AllowedOrigins` becomes empty. Files: `deploy/` (Dockerfiles, Compose, Caddyfile, backup, restore, update and check scripts), `docs/deployment.md`. Tests: CORS in Production and Development, the deployment check script, the recorded restore test. |
 
 ## 12. Review Supporting Design Artifacts
 
