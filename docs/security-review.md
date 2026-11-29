@@ -55,8 +55,10 @@ Features 004–022 are not implemented yet. Where a risk belongs to a later feat
   - The authentication cookie is `HttpOnly`, `Secure` (always) and `SameSite=Lax`.
   - The OpenAPI document and the Scalar page are mapped only in Development (production returns 404).
   - `.env`, `appsettings.Development.json`, `appsettings.Local.json` and `secrets.json` are in `.gitignore`. The connection string is kept in .NET user secrets. `.env.example` contains only a placeholder.
-- **Remaining limitation:** `AllowedHosts` is `*` in `appsettings.json`. The production origin and host names must be set when the application is deployed (no deployment exists yet).
-- **Verification:** `GetOpenApiDocument_InProduction_ReturnsNotFound`, cookie flag assertions in `LoginEndpointTests`, `git ls-files | grep -i "env\|secret\|appsettings"` shows only `.env.example` and `appsettings.json`.
+  - (Feature 026) The production environment does not start when `AllowedHosts` is empty or contains `*`, or when the Data Protection key folder is not usable. The security settings (lockout, request limits, session times, trusted proxies) are checked at the start; a zero, negative or out of range value stops the start. The responses of `/api` have `X-Content-Type-Options`, `Referrer-Policy`, `Content-Security-Policy` and `X-Frame-Options`.
+  - (Feature 026) `X-Forwarded-For` and `X-Forwarded-Proto` are trusted only from the proxies and networks listed in `ForwardedHeaders`; with empty lists nothing is trusted.
+- **Remaining limitation:** `AllowedHosts` is `*` in `appsettings.json` for development (production refuses it). The production origin and host names, the headers of the web pages (CSP, HSTS, `Referrer-Policy: strict-origin-when-cross-origin`) and the restriction of `/api/health/ready` to the internal network belong to the deployment feature.
+- **Verification:** `GetOpenApiDocument_InProduction_ReturnsNotFound`, `ProductionConfigurationCheckTests`, `SecuritySettingsTests`, `ForwardedHeadersTests`, `HealthAndConfigurationTests`, cookie flag assertions in `LoginEndpointTests` and `SessionTimeTests`, `git ls-files | grep -i "env\|secret\|appsettings"` shows only `.env.example` and `appsettings.json`.
 
 ### 3.3 Software Supply Chain Failures
 - **Risk:** known vulnerabilities, outdated or unnecessary packages.
@@ -75,7 +77,8 @@ Features 004–022 are not implemented yet. Where a risk belongs to a later feat
 - **Risk:** passwords stored in plain text or with a weak algorithm; traffic and cookies readable on the network.
 - **Application area:** ASP.NET Core Identity, cookie authentication.
 - **Existing protection:** passwords are hashed by the ASP.NET Core Identity password hasher; there is no custom cryptography. The cookie is protected by ASP.NET Core Data Protection and sent only over HTTPS (`Secure`).
-- **Remaining limitation:** where the Data Protection keys are stored in production is not configured because there is no deployment. This must be decided when the application is deployed.
+- **Existing protection (feature 026):** the Data Protection keys are stored in the folder `DataProtection:KeysPath` with a fixed application name; the production environment does not start without a usable folder, and a restart with the same folder keeps the sessions valid.
+- **Remaining limitation:** the keys are not encrypted at rest. The folder, its permissions and its backup belong to the deployment feature.
 - **Verification:** code review (`ServiceCollectionExtensions.cs`, `AuthenticationCookieExtensions.cs`); no password column other than Identity's `PasswordHash`.
 
 ### 3.5 Injection
@@ -99,15 +102,19 @@ Features 004–022 are not implemented yet. Where a risk belongs to a later feat
   - Identity is used; no custom authentication.
   - Unknown e-mail and wrong password return the same `401 InvalidCredentials`.
   - A blocked account is revealed only after a correct password (`403 AccountBlocked`).
-  - The session is a cookie that is `HttpOnly`, `Secure` and `SameSite=Lax`, with a 30-minute sliding expiration.
-  - Logout removes the cookie; the next protected request returns 401.
-  - The password length is 8–128 characters.
+  - The session is a cookie that is `HttpOnly`, `Secure` and `SameSite=Lax`, with a 15-minute sliding expiration and a limit of 2 hours after the login (feature 026).
+  - Logout removes the cookie and updates the security stamp of the user; the next protected request returns 401.
+  - The password length is 8–128 characters; the login e-mail is limited to 254 and the password to 128 characters.
+  - (Feature 026) Five wrong passwords lock the account for 15 minutes (Identity lockout). The answer of a locked account is the same `401 InvalidCredentials`; the real reason is only in the action log (`Login.LockedOut`). Login, registration and class join have separate request limits per client address (`429` with `Retry-After`).
+  - (Feature 026) The standard Identity security stamp validation was found overwritten by the cookie events of the application, so it did not run. It is restored: the cookie is checked every 5 minutes, together with the absolute time limit.
 - **Remaining limitation:**
-  - `CheckPasswordSignInAsync` is called with `lockoutOnFailure: false`, so repeated wrong passwords are not limited. A lockout or rate limit is not implemented.
+  - An attacker who knows an e-mail can lock the account for 15 minutes with wrong passwords; the request limit slows this down. There is no unlock by e-mail.
   - The password rule checks only length (as required by the specification), not complexity or a list of leaked passwords.
-  - A request for an unknown e-mail can be faster than for a known one (timing difference).
-  - The session expiration is sliding (30 minutes of inactivity, NFR-004). A stolen cookie that is used regularly stays valid. There is no absolute session lifetime and no short-lived token with renewal.
-- **Verification:** `LoginEndpointTests` (wrong password, blocked user, cookie flags, logout, session expiry after 29 and 31 minutes), `LoginContractTests`, `AuthMeEndpointTests`.
+  - A request for an unknown e-mail can be faster than for a known one (timing difference). It is accepted, because the registration already shows that an e-mail exists (`409`).
+  - The inactivity time is not exact: a gap of less than 10 minutes between requests always keeps the session, a gap of more than 15 minutes always ends it, and a gap from 10 to 15 minutes depends on the last renewal of the cookie.
+  - After a logout a copy of the cookie can still work until the next security stamp check (at most 5 minutes). When the update of the stamp fails, the failure is logged and the copy can stay valid until its inactivity or absolute end. A blocked account ends its sessions only when the block action updates the stamp (feature 021).
+  - The request limits are counted in the memory of one process and per client address; behind a proxy the address is correct only when the proxy is listed.
+- **Verification:** `LoginEndpointTests` (wrong password, blocked user, cookie flags, logout, session expiry after 14 and 16 minutes), `LoginLockoutEndpointTests`, `LoginLockoutTests`, `RequestLimitTests`, `SessionTimeTests`, `SecurityStampTests`, `LoginContractTests`, `AuthMeEndpointTests`.
 
 ### 3.8 Software or Data Integrity Failures
 - **Risk:** unreviewed or unverified code reaches `main`.
@@ -120,19 +127,20 @@ Features 004–022 are not implemented yet. Where a risk belongs to a later feat
 - **Risk:** attacks cannot be investigated, or logs leak secrets.
 - **Application area:** `LoginService`, `ActionLogWriter`, `GlobalExceptionHandler`.
 - **Existing protection:** `ILogger<T>` is used. Login success, login failure and logout are logged and saved in the `ActionLogs` table with a user id and time. Logs contain no passwords or e-mail addresses. Unhandled exceptions are logged with `LogError`.
-- **Remaining limitation:** access denied (401, 403) is not logged. There is no alerting, and logs are not collected in a central place.
-- **Verification:** `ActionLog_RecordsLoginFailedSuccessAndLogout_AndNoPasswordsInLogsOrActionLog` and `RegistrationServiceTests` assert that the password is not in the log; the `ActionLogs` rows can be read with `SELECT * FROM "ActionLogs"`.
+- **Existing protection (feature 026):** a locked account is written as `Login.LockedOut`, and a `403` is written as `Access.Denied` with the user id and time only, at most once per user per minute.
+- **Remaining limitation:** a `401` is not logged. There is no alerting, and logs are not collected in a central place.
+- **Verification:** `ActionLog_RecordsLoginFailedSuccessAndLogout_AndNoPasswordsInLogsOrActionLog` and `RegistrationServiceTests` assert that the password is not in the log; `AccessDeniedAuditTests` check the `403` entries; the `ActionLogs` rows can be read with `SELECT * FROM "ActionLogs"`.
 
 ### 3.10 Mishandling of Exceptional Conditions
 - **Risk:** stack traces or database details shown to users; unhandled exceptions leave the system in an unknown state.
 - **Application area:** `GlobalExceptionHandler`, ProblemDetails responses.
-- **Existing protection:** the exception handler writes the error to the log and returns `500` with a generic message. Validation, login, access-denied (role) and CSRF failures return `400`, `401`, `403` or `409` as ProblemDetails with error codes (for example `400 InvalidCsrfToken`, `401 InvalidCredentials`, `403 AccessDenied`). A missing or expired session on a protected endpoint returns `401` with an empty body, because the cookie handler only sets the status code.
-- **Remaining limitation:** the `401` for a missing or expired session has no ProblemDetails body or error code, unlike the login and validation failures. The frontend relies on the status code. The response format is therefore not identical for every expected failure.
+- **Existing protection:** the exception handler writes the error to the log and returns `500` with a generic message. Validation, login, access-denied (role) and CSRF failures return `400`, `401`, `403` or `409` as ProblemDetails with error codes (for example `400 InvalidCsrfToken`, `401 InvalidCredentials`, `403 AccessDenied`). A missing or expired session on a protected endpoint returns `401` as `ValidationProblemDetails` with the error code `Unauthenticated` (feature 026); too many requests return `429 TooManyRequests`.
+- **Remaining limitation:** the frontend relies on the status code of a `401`, not on the error code.
 - **Verification:** `GlobalExceptionHandlerTests` (the response does not contain the secret detail of the exception).
 
 ## 4. Validation of input
 
-Registration (`RegisterRequest`) is validated on the server with data annotations: required fields, e-mail format and length (254), user name 3–30 characters (letters, digits, `_`), password length 8–128 and the allowed roles. Invalid data returns `400` with error codes instead of an exception. Login (`LoginRequest`) has only `[Required]` on the e-mail and password; there are no format or length limits, and non-empty values are passed to ASP.NET Core Identity. This is a current limitation: very long values are not rejected before they are processed. Features that accept identifiers, query parameters or files must add the same server-side checks (identifier range, file type and size).
+Registration (`RegisterRequest`) is validated on the server with data annotations: required fields, e-mail format and length (254), user name 3–30 characters (letters, digits, `_`), password length 8–128 and the allowed roles. Invalid data returns `400` with error codes instead of an exception. Login (`LoginRequest`) is validated with `[Required]` and length limits (e-mail 254, password 128, error `TooLong`); there is no format check of the e-mail. Features that accept identifiers, query parameters or files must add the same server-side checks (identifier range, file type and size).
 **Verification:** `RegisterRequestValidationTests`, `RegistrationEndpointTests`, `LoginContractTests`.
 
 ## 5. Summary of remaining limitations
@@ -140,12 +148,11 @@ Registration (`RegisterRequest`) is validated on the server with data annotation
 | Limitation | Where it will be handled |
 |---|---|
 | Ownership checks and negative tests | Features 007, 009, 011, 018, 019, 020 (each feature in its own branch) |
-| No lockout or rate limiting for login | To be specified as a new security feature |
-| Access denied events are not logged | To be specified as a new security feature |
-| Sliding 30-minute session has no absolute lifetime (a stolen cookie can be kept alive) | To be specified as a new security feature (shorter timeout or maximum session lifetime) |
-| Login has no format or length limits for e-mail and password | To be specified as a new security feature |
-| 401 for a missing or expired session has no ProblemDetails body | To be specified as a new feature |
+| A locked account can be used to lock a known user for 15 minutes; no unlock by e-mail | Accepted in feature 026 |
+| The inactivity time is not exact (between about 10 and 15 minutes) | Accepted in feature 026 |
+| A copy of the cookie can work until the next security stamp check after a logout; a blocked account ends its sessions only when the block action updates the stamp | Feature 026 (mechanism), feature 021 (block action) |
+| 401 events are not logged | Not planned |
 | Login is exempt from the antiforgery check (login CSRF, accepted risk) | Recorded in `specs/002-login/research.md` |
-| Production host names, HTTPS certificate and Data Protection keys | Deployment |
+| Production host names, HTTPS certificate, key folder permissions and backup, the headers of the web pages, restriction of `/api/health/ready` | Deployment |
 | Dependency scan is manual | To be added to CI when time allows |
 | Photo metadata removal and protected species coordinates | Features 013 and 015 |
