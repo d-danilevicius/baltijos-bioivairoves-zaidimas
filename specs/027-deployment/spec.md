@@ -3,7 +3,7 @@
 **Feature folder:** `specs/027-deployment`
 **Status:** draft
 **Related project requirements:** NFR-002, NFR-019; constitution 4.4, 4.5, 6.3, 8
-**Related screens:** none (no new screens; `docs/ux.md` does not change)
+**Related screens:** none in the deployment part; the BETA addition (user story 7) adds one public screen, `/about`, and a banner and a footer in the shared layout
 
 **Why this feature is needed:** “I want the application to run on a public server over HTTPS, to start again by itself after a restart, to be updated and rolled back in a controlled way, and to have a backup that I have really restored, so that teachers and students can use it safely.” (user story 1). Feature 026 prepared the application (limits, session times, headers of `/api`, key folder); this feature defines how it runs in production.
 
@@ -101,6 +101,37 @@
 2. **Checks left from feature 026:** **Given** the documentation, **then** it lists the security checks of feature 026 that need the real HTTPS server and a real proxy, with the expected result of each (see FR-019); they are carried out in the final production test, which is separate from this feature.
 3. **Map and photos:** **Given** the public site, **then** the check of the Content Security Policy goes through the existing screens (home, registration, login, profile, class list and class information, task creation with the location map, task list, task with its help and a GBIF photo, the confirmation dialog), loads the OpenStreetMap tiles, and the browser console shows no policy violation; `'unsafe-inline'` is not used unless a violation is shown and the need is recorded.
 
+### User Story 7 – BETA release for invited adult testers (Priority: P1)
+
+**User story:** As the owner, I want to publish the application as a clearly marked trial version for invited adult testers, so that it can be tested on the internet without being presented as a finished, officially approved product, and without breaking the licences of the data and libraries it uses.
+
+**Independent verification:** A visitor sees the BETA notice, the footer and the public page `/about`; registration needs the invitation code; a photo is shown only when its licence can be satisfied; `/THIRD_PARTY_NOTICES.txt` is served on the deployed site; every response has `X-Robots-Tag`.
+
+**Acceptance scenarios:**
+
+1. **BETA notice:** **Given** any page, a visitor who is not logged in and a logged-in user, **when** the page is shown, **then** the notice “BANDOMOJI VERSIJA (BETA). Sistema šiuo metu testuojama. Nenaudokite tikrų mokinių asmens duomenų.” is visible once, and it comes from the shared layout, not from a copy in each page.
+2. **Footer:** **Given** any page, **then** the shared footer shows “© 2026 BioBaltija. Visos teisės saugomos.”, “Studentiškas edukacinis projektas · BETA” and a link “Apie projektą” to `/about`.
+3. **About page:** **Given** a visitor who is not logged in, **when** `/about` is opened, **then** the page is shown without login and has the sections: about the project, trial version, testing conditions, privacy, cookies, data sources and licences, copyright, contacts. It does not say that the college, GBIF or OpenStreetMap approved the project, and it does not say that the name “BioBaltija” is legally approved or registered.
+4. **Unconfirmed facts:** **Given** a fact that is not confirmed yet (for example the data controller, the contact e-mail, the retention period, the legal basis, the recipients), **then** the page does not state it and shows the visible note “Bus papildyta prieš viešą paleidimą.”; the same items are listed in `docs/deployment.md` under “Before the public launch”.
+5. **Copyright text:** **Given** the section “Copyright”, **then** it contains the text approved by the user: the original program code, design and content created by the author are protected by copyright and may not be copied, distributed or used without the permission of the rights holder, except where the law or an applicable licence allows it; the data, photos, maps and libraries of third parties keep their own licences. No project licence file (for example MIT) is added.
+6. **Registration with the code:** **Given** the invitation code is set and the person confirms that they are an adult, **when** the person registers with the correct code, **then** the account is created as before.
+7. **Wrong or missing code:** **Given** the invitation code is set, **when** the code is wrong or missing, **then** the server rejects the registration with a validation error that does not show or hint the correct code, and no account is created.
+8. **No adult confirmation:** **Given** the correct code, **when** the adult confirmation is not given, **then** the server rejects the registration.
+9. **Closed registration:** **Given** the Production environment and no invitation code in the configuration, **when** anybody registers, **then** the registration is closed (rejected) while the API still runs and existing users can log in.
+10. **Other environments:** **Given** an environment that is not Production and no invitation code, **then** the registration is open as before (development and automatic tests are not affected).
+11. **Code secrecy:** **Given** the invitation code, **then** it is not in Git, not in the frontend build, not in the logs and not in any response.
+12. **Registration form:** **Given** the registration form, **then** it has a link to the testing conditions (`/about`, section “Testavimo sąlygos”) and a checkbox with the adult confirmation, both with labels, and an error is shown as text, not only by colour.
+13. **Photo, licence CC BY or CC BY-NC:** **Given** a GBIF photo with an allowed host, an allowed licence, a source link and a creator (GBIF `creator`), **then** it is shown with the creator, the licence name with a link to the licence text, and the link to the source.
+14. **Photo without creator:** **Given** a photo with the licence CC BY or CC BY-NC and no creator, **then** it is not shown, even when a rights holder (GBIF `rightsHolder`) exists, and the task shows the text hint.
+15. **Rights holder:** **Given** a photo that has a rights holder, **then** it is stored and shown separately, with its own label, only in addition to the creator; the rights holder never replaces the creator.
+16. **Photo, licence CC0:** **Given** a photo with the licence CC0, an allowed host and a source link, **then** it is shown with the licence and the source (a creator is shown if it exists, but is not required).
+17. **Old records:** **Given** an observation stored before this feature (no creator stored), **then** its photo with the licence CC BY or CC BY-NC is not shown, the task keeps working with the text hint, and no data migration is needed.
+18. **Map attribution:** **Given** a screen with the map, **then** the attribution reads “© OpenStreetMap contributors” with a link to the OpenStreetMap copyright page.
+19. **Background image:** **Given** the page background, **then** the image `background-muted.jpg` is used only when its origin and licence are confirmed; otherwise it is replaced by a plain CSS background.
+20. **Notices file:** **Given** the deployed site, **when** `/THIRD_PARTY_NOTICES.txt` is requested, **then** the server answers 200 with plain text (not the application page) that holds the licence names and the required licence texts of the libraries; the file is linked from `/about`, and the deployment check verifies it.
+21. **No indexing:** **Given** any response of the site (web pages, static files and `/api`), **then** it has `X-Robots-Tag: noindex, nofollow`; the documentation says how to remove it at the public launch; no `robots.txt` is created and `noindex` is not used as access control.
+22. **Nothing weakened:** **Given** the BETA addition, **then** the Content Security Policy, the authentication, the request limits and the other requirements of this feature work as before, and no analytics, advertising, tracking or cookie banner is added.
+
 ## Edge Cases
 
 - The domain and the server address are not confirmed yet: the repository has templates with placeholders such as `example.com`; nothing breaks when the real values are written on the server.
@@ -111,6 +142,12 @@
 - The backup runs while the application is in use: the backup is a consistent database dump and does not stop the application.
 - A new version changes a setting name: the Production start rules of feature 026 stop the API with a message that names the setting.
 - Student photos (feature 015) do not exist yet; when they are added, the Content Security Policy and the backup contents must be reviewed in that feature.
+- A GBIF photo has the licence CC BY and only a rights holder: it is not shown, because the creator is the person who must be credited.
+- The creator or the rights holder is empty or only spaces: it counts as missing. A credit longer than 200 characters is not shortened (a shortened credit would be wrong); the photo is not shown.
+- The photo credit work is not finished in time: the photos with the licence CC BY and CC BY-NC are not shown (only CC0 photos are shown) until it is finished; the tasks keep the text hints.
+- The API starts in Production without the invitation code: it runs, the registration is closed and the existing users log in as before.
+- Someone guesses the invitation code: the existing request limit of the registration endpoint applies; the code is the only protection of the trial and is changed in the configuration if it leaks (existing accounts stay).
+- `THIRD_PARTY_NOTICES.txt` is missing from the build: Caddy would return the application page with status 200 for that address, so the deployment check compares the content type and the text, not only the status.
 
 ## Requirements
 
@@ -148,14 +185,32 @@
   - a request with a foreign `Origin` gets no CORS permission headers.
 - **FR-020:** README (section “Deployment”), `docs/architecture.md` (feature 027 in the list), `docs/security-review.md` (the row “Production host names, HTTPS certificate, key folder permissions and backup, the headers of the web pages, restriction of `/api/health/ready`”) and a deployment document in `docs/` MUST be updated in the same change (constitution 6.2).
 - **FR-021:** The Docker logs of every container MUST be rotated with a size limit.
+- **FR-022:** The shared layout MUST show the BETA notice of user story 7 to logged-in and not logged-in users on every page, from one shared component.
+- **FR-023:** The shared layout MUST have a footer with the three lines of user story 7, scenario 2, and a link to `/about`.
+- **FR-024:** The application MUST have one public page `/about` with the sections of user story 7, scenario 3; it MUST NOT state anything that is not confirmed (scenario 4), and MUST NOT say that the college, GBIF or OpenStreetMap approved the project or that the name “BioBaltija” is approved or registered. The section “Cookies” MUST describe only the cookies and browser storages that the code really uses, with their purpose and lifetime.
+- **FR-025:** The copyright text of user story 7, scenario 5, MUST be on `/about`; a project licence file MUST NOT be added without the approval of the user.
+- **FR-026:** The registration MUST need an invitation code from the server setting `Registration:InviteCode`. The server MUST compare it in constant time, MUST NOT put it in Git, the frontend build, the logs or a response, and MUST close the registration in Production when the code is not set. Outside Production an empty code MUST leave the registration open.
+- **FR-027:** The registration form MUST have a link to the testing conditions and an adult confirmation, and the server MUST reject a registration without the confirmation. The confirmation is not stored, is not a proof of age and is not a consent under the data protection law. No new table, invitation administration or e-mail sending is added.
+- **FR-028:** A GBIF photo MUST be shown only when its licence requirements can be met (user story 7, scenarios 13 to 17): an allowed licence (VT-032), an allowed host, a source link, and, for CC BY and CC BY-NC, a creator. The creator (GBIF `creator`) and the rights holder (GBIF `rightsHolder`) MUST be read, stored and shown as two separate values. The licence MUST be shown with a link to its text. The change of VT-032, FR-063 and the scenario “Photo metadata” of feature 025 MUST be recorded in the specification of feature 025 and in `docs/requirements.md` in this feature.
+- **FR-029:** The map attribution MUST read “© OpenStreetMap contributors” with a link to the OpenStreetMap copyright page; the map MUST load tiles only when a user looks at it.
+- **FR-030:** The background image MUST be kept only when its origin and licence are confirmed; otherwise it MUST be replaced by a plain CSS background.
+- **FR-031:** The file `THIRD_PARTY_NOTICES.txt` MUST be in `frontend/public`, MUST be served at `/THIRD_PARTY_NOTICES.txt` on the deployed site as plain text, MUST be linked from `/about`, and MUST hold the licence names and the required licence texts of the libraries delivered to the browser and the licence names of the server libraries. The deployment check MUST verify it (FR-018).
+- **FR-032:** Every response of the site MUST have `X-Robots-Tag: noindex, nofollow` during the BETA; the documentation MUST say how to remove it at the public launch, and the deployment check MUST verify it. `noindex` MUST NOT be described or used as access control.
+- **FR-033:** The BETA addition MUST NOT add analytics, advertising, tracking or a cookie consent banner, and MUST NOT weaken the Content Security Policy, the authentication, the request limits or another requirement of this feature.
+- **FR-034:** `docs/deployment.md` MUST have a list “Before the public launch”: the unconfirmed facts of `/about`, the legal check of the name “BioBaltija”, the confirmation of the copyright holder and of the rules of the college, the encrypted off-site backup storage with the cron jobs and a completed restore check before testers register, the final test on the real domain, and the removal of `X-Robots-Tag`.
 
 ### Key Entities
 
-No new database entity and no migration. The deployment consists of: Caddy (static files, HTTPS, proxy), the API container, the PostgreSQL container, the migration step, the backup job, and three persistent volumes (database, Data Protection keys, Caddy certificates).
+The deployment part adds no database entity and no migration. The BETA addition adds two nullable text columns to the existing `Observation`, `PhotoCreator` and `PhotoRightsHolder` (maximum 200 characters each), in one migration with a descriptive name; there is no new table. The deployment consists of: Caddy (static files, HTTPS, proxy), the API container, the PostgreSQL container, the migration step, the backup job, and three persistent volumes (database, Data Protection keys, Caddy certificates).
 
 ### Validation Rules
 
-No new input validation. The Production start rules and the setting ranges of feature 026 (`ProductionConfigurationCheck`, `SecuritySettingsValidator`) are used as they are.
+The deployment part adds no input validation; the Production start rules and the setting ranges of feature 026 (`ProductionConfigurationCheck`, `SecuritySettingsValidator`) are used as they are. The BETA addition adds:
+
+- the invitation code is required and compared with the setting on the server; the length is limited (at most 100 characters);
+- the adult confirmation must be `true`;
+- a photo credit (creator, rights holder) is trimmed; an empty one is missing; one longer than 200 characters is not accepted and the photo is not shown;
+- VT-032 changes: for CC BY and CC BY-NC a creator is required, and the creator and the rights holder are stored and shown (see FR-028).
 
 ## Success Criteria
 
@@ -163,6 +218,9 @@ No new input validation. The Production start rules and the setting ranges of fe
 - **SC-002:** After a server restart and after the containers are recreated, the site works without a manual command and the data, keys and certificates are kept.
 - **SC-003:** A real backup file is restored into an empty database and the application works with it; the date and the result are recorded.
 - **SC-004:** The deployment check reports passed for every item, and the security checks left from feature 026 are listed with their expected results.
+- **SC-005:** On the deployed site the BETA notice and the footer are visible, `/about` opens without login, and `/THIRD_PARTY_NOTICES.txt` is plain text with the licence texts.
+- **SC-006:** A registration without the correct invitation code or without the adult confirmation is rejected, and the registration is closed in Production when no code is set.
+- **SC-007:** No photo is shown without the credit that its licence needs, and every response has `X-Robots-Tag: noindex, nofollow`.
 
 ## Clarifications
 
@@ -184,6 +242,12 @@ No new input validation. The Production start rules and the setting ranges of fe
 - Q: Which storage is the target of the backups? → A: Not named; the plan uses a placeholder `rclone` remote until the user confirms it (templates only, as for the domain).
 - Q: How is an update done? → A: Approved by the user: separate documented procedures for the first deployment and for the update; the update stops the old API, makes a backup, runs the migrations and does not start an incompatible API automatically; the migration step and the API come from the same version of the code.
 - Q: Which networks and addresses? → A: Approved by the user: the API trusts the concrete address of Caddy (or a narrow isolated network); the API reaches GBIF and PostgreSQL is not reachable from the internet; the volume permissions of the key folder are checked; the readiness block comes before the general `/api` route; non-existing API routes never return `index.html`; the Content Security Policy is checked with Leaflet, OpenStreetMap, GBIF photos and the existing components and does not use `'unsafe-inline'` without a recorded need; Docker logs are rotated; the CORS change is checked in Production and in Development.
+- Q: What is the BETA release? → A: Approved by the user: a minimal trial version for invited adult testers, not a commercial platform; product name “BioBaltija”, planned domain `biobaltija.lt`, the academic title “Baltijos biologinės įvairovės žaidimas” does not change; the work is done in this branch (`027-deployment`) and the earlier extended BETA plans are rejected.
+- Q: How many information pages? → A: Approved by the user: one page `/about` with the sections of user story 7, not five pages; a banner and a footer in the shared layout.
+- Q: How is the registration limited? → A: Approved by the user: one shared invitation code in the server configuration, checked on the server, closed in Production when not set, with an adult confirmation that is not a consent and not a proof of age; no new tables, no invitation administration, no e-mail sending.
+- Q: How are the photos handled? → A: Approved by the user, with two conditions: the GBIF `creator` and `rightsHolder` are not mixed, and a photo is shown only when its licence requirements can be met; when the work takes too long, the problematic photos are hidden for now.
+- Q: Where is `THIRD_PARTY_NOTICES.txt`? → A: Approved by the user: it must really be reachable on the deployed site.
+- Q: Which facts are not confirmed yet? → A: Open, to be filled before the public launch (not invented now): the data controller, the contact e-mail, the holder of the copyright and the rules of the college, the recipients of the data (the backup storage is not named), the retention period of the test data, the legal basis, and the legal check of the name “BioBaltija”. The hosting provider and the server location are known (see the first question). The page marks these items (user story 7, scenario 4).
 
 ## Assumptions
 
@@ -192,12 +256,16 @@ No new input validation. The Production start rules and the setting ranges of fe
 - The deployment is updated by hand with the documented steps; an automatic deployment from GitHub is not part of this feature.
 - The Data Protection keys, the database and the certificates are on the same server; the backup covers the database (the keys can be recreated, which only ends the sessions).
 - Downtime during an update is accepted (the old API is stopped before the migrations); zero-downtime deployment is not needed.
+- The testers are invited adults; real data of pupils are not entered during the BETA. The invitation code is given only to them.
+- The libraries and the image are checked with a one-time tool; no licence management system is built.
 
 ## Dependencies
 
 - Feature 026 (production readiness): the settings, the Production start rules, `/api/health/ready`, the headers of `/api`, the key folder.
 - Features 010 and 025 (GBIF): the OpenStreetMap map (Leaflet) and the GBIF photo hosts (`Gbif:PhotoHosts`) that the Content Security Policy must allow.
 - Feature 023 (OpenAPI documentation): the API documentation stays closed in Production.
+- Feature 001 (registration): the registration request and service that get the invitation code and the adult confirmation.
+- Features 010 and 025 (GBIF): the observation, the photo policy and the help card that get the photo credit; the specification of 025 and VT-032 are updated here.
 
 ## Scope Boundaries
 
@@ -210,10 +278,12 @@ No new input validation. The Production start rules and the setting ranges of fe
 - The first deployment, the update and the rollback as documented procedures, the minimal deployment check and the list of the security checks left from feature 026.
 - Updates of README and the documents listed in FR-020.
 - The default CORS setting (empty list) and its tests.
+- The BETA addition: the banner, the footer, the page `/about`, the invitation code and the adult confirmation, the photo credit (two nullable columns, one migration), the OpenStreetMap attribution, the background image check, `THIRD_PARTY_NOTICES.txt`, `X-Robots-Tag`, their tests and documents.
 
 **Out of scope:**
 - The final production test on the public domain (separate, after the deployment) and the load test (NFR-017).
 - Kubernetes, an additional reverse proxy, Redis, monitoring and alerting systems, a separate frontend server.
 - Automatic deployment from GitHub (CI/CD) and zero-downtime deployment.
-- New application features, new screens and database changes.
+- New application features, new screens and database changes, except the BETA addition above.
+- Five separate information pages, a cookie consent banner, analytics, advertising, an invitation administration, e-mail sending, a project licence file, an automatic licence management system, `robots.txt`, and the full audit of feature 028.
 - Student photo upload and its storage (feature 015).
