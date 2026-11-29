@@ -3,7 +3,7 @@
 **Feature:** `specs/027-deployment/spec.md`
 **Branch:** `027-deployment`
 **Status:** draft
-**Depends on features:** 010-gbif-task-generation, 023-openapi-documentation, 025-gbif-help, 026-production-readiness
+**Depends on features:** 001-registration, 010-gbif-task-generation, 023-openapi-documentation, 025-gbif-help, 026-production-readiness
 
 ## Summary
 
@@ -50,7 +50,7 @@ No endpoint is added or changed. Caddy routes the requests: `/api/health/ready*`
 
 ## Data Model Changes
 
-None. No migration. The migration step runs the migrations that already exist.
+The deployment part: none; the migration step runs the migrations that already exist. The BETA addition: one migration `AddObservationPhotoCredit` (see the section “BETA Addition”).
 
 ## Testing Plan
 
@@ -69,7 +69,59 @@ None. No migration. The migration step runs the migrations that already exist.
 - **Server checklist (FR-014):** the steps are completed on the server and the date is written in `docs/deployment.md`.
 - The security checks of FR-019 are listed with their expected results; they are carried out in the final production test.
 
-Frontend tests do not change (no frontend code change).
+The deployment part has no frontend code change. The frontend tests of the BETA addition are in the section “BETA Addition”.
+
+## BETA Addition (user story 7)
+
+### Summary
+
+A minimal trial release for invited adult testers: a banner and a footer in the shared layout, one public page `/about`, one invitation code for the registration, a photo credit that satisfies the licence, the OpenStreetMap attribution, `THIRD_PARTY_NOTICES.txt`, and `X-Robots-Tag`. It uses the existing structure: no new architecture, no new table, no new package. The work stays in this branch.
+
+### Backend
+
+- `Api/Services/RegistrationOptions.cs` (new): section `Registration` with one value, `InviteCode` (string, empty by default). Registered with `services.Configure` in `ServiceCollectionExtensions.cs`, as `GbifOptions` is.
+- `Api/Services/RegistrationGate.cs` (new, one responsibility): decides whether a request may register. It gets `IOptions<RegistrationOptions>` and `IHostEnvironment` by injection and returns the error dictionary of the existing `RegistrationResult.Invalid` or nothing. Rules: code not set and not Production → open, no check (so the development setup and the existing tests do not change); code not set and Production → `inviteCode: ["Closed"]`; code set → the request code is compared with `CryptographicOperations.FixedTimeEquals` on the UTF-8 bytes (wrong or missing → `inviteCode: ["Invalid"]`), and `AdultConfirmed` must be `true` (`adultConfirmed: ["Required"]`). The code is never logged and never put into a response.
+- `Api/Services/RegistrationService.cs`: asks the gate first, before the e-mail and user name conflict checks, so a person without the code cannot find out which e-mail addresses are registered. The service stays below 200 lines.
+- `Api/DTOs/Requests/RegisterRequest.cs`: two new properties, `InviteCode` (`StringLength(100)`) and `AdultConfirmed` (bool). The controller does not change (the existing `400` and `ValidationProblemDetails` are used; the rate limit policy `Register` stays).
+- `Api/appsettings.json`: `Registration:InviteCode` as an empty string. The Production value comes from the environment (`Registration__InviteCode`).
+- Photo credit: `GbifPhoto.cs` gets `Creator` and `RightsHolder`; `GbifOccurrenceParser.cs` reads the GBIF fields `creator` and `rightsHolder` of each media entry into the two properties (never one into the other); `PhotoPolicy.cs` stays the one authoritative place of the rule: it trims both values, treats an empty one as missing, does not accept a value longer than 200 characters, requires a creator for CC BY and CC BY-NC, and has two static helpers used also when a photo is shown: `RequiresCredit(licence)` and `LicenceUrl(licence)` (the link to the licence text, built from the short licence text, for example “CC BY-NC 4.0”). `SuitableOccurrence.cs` copies both values to the `Observation`. `TaskHintBuilder.ToPhoto` returns a photo only when the stored values satisfy the same rule (so an old record without a creator and with CC BY or CC BY-NC shows no photo and the text hint stays) and adds `Creator`, `RightsHolder` and `LicenseUrl` to `HelpPhotoResponse`. If this work takes too long, the fallback is one line in `PhotoPolicy`: only CC0 photos are approved.
+
+### Data model
+
+`Observation` gets `PhotoCreator` and `PhotoRightsHolder` (nullable, `HasMaxLength(200)` in `ObservationConfiguration.cs`). Migration name: `AddObservationPhotoCredit`. Old rows keep `NULL`; no data migration.
+
+### Frontend
+
+- `components/betaBanner.tsx` and `components/siteFooter.tsx` (new, each one small component) are placed in `components/pageLayout.tsx`, which every page uses, so the notice and the footer are written once. The text is in `helpers/siteMessage.ts` (new), with the other Lithuanian messages of the site.
+- `pages/AboutPage.tsx` (new) and `helpers/aboutMessage.ts` (new, the texts of the sections): one public route `/about` in `app.tsx`, outside `ProtectedRoute`. Each section has an `id` (for example `testing-conditions`). A fact that is not confirmed shows the note “Bus papildyta prieš viešą paleidimą.”; the cookies section lists the session cookie (15 minutes of inactivity, 2 hours at most), the protection cookie against forged requests if the code uses it (checked in the task), and the `sessionStorage` marker of the session.
+- Registration: `pages/RegisterPage.tsx`, `helpers/validateRegistration.ts`, `helpers/registrationMessage.ts`, `api/authApi.ts` and `types/auth.ts` get the invitation code field, the adult confirmation checkbox and the link to `/about#testing-conditions` (a normal link, no scroll code). Both fields have labels; the errors are text. The client requires both fields; the server decides.
+- Photo credit: `types/help.ts`, `helpMessage.ts` and `components/hintCard.tsx` show the creator and, separately labelled, the rights holder, the licence as a link to its text and the link to the source.
+- `components/locationMap.tsx`: the attribution text “© OpenStreetMap contributors”. `styles.css`: the image `background-muted.jpg` is replaced by a plain colour when its origin and licence are not confirmed (T039); the unused image is removed from the repository.
+- `frontend/public/THIRD_PARTY_NOTICES.txt` (new): Vite copies the folder `public` to the root of the build, the web image copies the build to `/srv`, and Caddy serves it at `/THIRD_PARTY_NOTICES.txt`. It is made once with a one-time tool (no new project dependency): the licence names and texts of the libraries delivered to the browser (Leaflet, React, React DOM, React Router and what they bring into the build) and the licence names of the server libraries, checked in their packages. No licence management system is built.
+
+### Deployment files
+
+- `deploy/web/Caddyfile`: one `header X-Robots-Tag "noindex, nofollow"` at the site level so that it covers web pages, static files and the proxied `/api` answers (checked by the deployment check, not assumed).
+- `deploy/docker-compose.yml`: the `api` service gets `Registration__InviteCode: ${REGISTRATION_INVITE_CODE:-}` (an empty value is allowed, so the stack starts and the registration is closed). `deploy/.env.example`: `REGISTRATION_INVITE_CODE=` with a comment; the real value exists only on the server.
+- `deploy/check-deployment.sh`: new items `X-Robots-Tag` on a web page and on `/api`, `/about` returns the application page, `/THIRD_PARTY_NOTICES.txt` answers 200 with `text/plain` and contains the word “Leaflet” (a missing file would return the application page).
+- `docs/deployment.md`: the invitation code (where it is set, how it is changed, that it is secret), how to remove `X-Robots-Tag` at the public launch, the notices file, and the list “Before the public launch” (FR-034).
+- `README.md`, `docs/architecture.md`, `docs/security-review.md`: the new setting, the feature line and the row of the registration limit; `specs/025-gbif-help/spec.md` and `docs/requirements.md`: the changed VT-032, FR-063 and the scenario “Photo metadata” (the creator is now shown).
+
+### Testing plan
+
+- **Unit (backend):** `Unit/Registration/RegistrationGateTests.cs` (open outside Production without a code; closed in Production without a code; correct code and confirmation allowed; wrong, missing and different-case code rejected; no confirmation rejected); `Unit/Gbif/PhotoPolicyTests.cs` (CC BY and CC BY-NC need a creator; a rights holder does not replace it; CC0 needs none; empty and too long values; `LicenceUrl` for CC BY 4.0, CC BY-NC 4.0 and CC0); `Unit/Gbif` parser tests (`creator` and `rightsHolder` read separately); `Unit/Help` (an old record without a creator and with CC BY shows no photo; with CC0 it does).
+- **Integration (backend):** `Integ/Registration/RegistrationInviteTests.cs` (the code is set: correct → 201, wrong → 400, missing → 400, no confirmation → 400; Production without a code → 400 and an existing user still logs in; the error and the logs do not contain the code; an e-mail conflict is not revealed without the code); the GBIF task creation stores the two values and the help answer contains them; the existing registration and help tests are updated for the new fields.
+- **Frontend:** `PageLayout.test.tsx` (the banner and the footer for a visitor and for a logged-in user, once); `AboutPage.test.tsx` (public, the sections, the notes of unconfirmed facts, the link to the notices file); `RegisterPage.test.tsx`, `validateRegistration.test.ts`, `registrationMessage.test.ts` (the two new fields, labels, errors as text); `HintCard.test.tsx` (creator, rights holder, licence link, source link); a small test that `frontend/public/THIRD_PARTY_NOTICES.txt` exists and names Leaflet and React.
+- **Deployment check (written first):** the new items above fail until the Caddyfile and the notices file exist.
+- **Manual on the local stack and on the test server:** registration with the correct and the wrong code and with the Production setting empty; the banner, the footer and `/about`; `curl -I` for `X-Robots-Tag` on a page and on `/api`; the notices file; a task with a CC BY photo with a creator, one without a creator (no photo), and a CC0 photo; the Content Security Policy without violations; the map attribution.
+
+### Technical notes of the addition
+
+- **Creator and rights holder:** they are two different GBIF fields with two different meanings; the creator is the person who must be credited under CC BY and CC BY-NC, so the rights holder is shown only in addition. A photo is not shown when a credit is wrong or too long, because showing a shortened credit would be false.
+- **Order of the checks:** the gate runs before the conflict checks so that the registration endpoint does not show whether an e-mail address exists to a person without the code.
+- **Fail-closed:** an unset code does not stop the API (the Production start rules of feature 026 stay as they are); it closes the registration only. Existing users log in as before.
+- **The invitation code is not a login secret:** it limits the trial; it is changed by editing the server setting and restarting the API; existing accounts stay.
+- **Not done here:** the texts of the privacy facts (they are filled before the public launch), the legal check of the name, the full licence audit of feature 028.
 
 ## Technical Notes
 
@@ -100,5 +152,7 @@ Frontend tests do not change (no frontend code change).
 - **6. Documentation:** complies. The specification is written before the code; README and `docs/` are updated in the same feature; no environment value is written in the code.
 - **7. AI assistance:** complies. The files are reviewed and tested by the student; the Pull Request gets a separate AI review.
 - **8. Simplicity:** complies. Docker Compose with four containers, two small networks, one named volume for each kind of data, shell scripts and cron; no Kubernetes, extra proxy, Redis or other component; the new tools (`dotnet-ef` in the build stage, `curl` in the API image, `rclone` on the server) have a recorded need; `update.sh` exists because the order of the update must be enforced.
+
+- **BETA addition:** complies. The new classes are small and have one responsibility (`RegistrationOptions`, `RegistrationGate`); the services are injected and registered; the controller does not change; the DTOs carry the new values; there is no Repository and no new table; the licence rule exists once in `PhotoPolicy`; no new package; the secret is a server setting and not in Git.
 
 **No exceptions. The plan complies with the constitution.**
