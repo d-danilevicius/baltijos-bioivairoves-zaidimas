@@ -117,6 +117,7 @@ A minimal trial release for invited adult testers: a banner and a footer in the 
 
 ### Technical notes of the addition
 
+- **GBIF media check (T025, 2026-11-30, 100 occurrences of Lithuania with a still image, 210 media entries):** every entry had `creator`, `rightsHolder` and a source link (`references`); the licences were CC BY-NC 4.0 (188), CC BY 4.0 (20) and CC BY-ND 4.0 (2, not allowed by VT-032); all images were on `inaturalist-open-data.s3.amazonaws.com`. One sample only: other datasets may leave a field empty, which the rules of FR-028 handle (no creator with CC BY or CC BY-NC means no photo).
 - **Creator and rights holder:** they are two different GBIF fields with two different meanings; the creator is the person who must be credited under CC BY and CC BY-NC, so the rights holder is shown only in addition. A photo is not shown when a credit is wrong or too long, because showing a shortened credit would be false.
 - **Order of the checks:** the gate runs before the conflict checks so that the registration endpoint does not show whether an e-mail address exists to a person without the code.
 - **Fail-closed:** an unset code does not stop the API (the Production start rules of feature 026 stay as they are); it closes the registration only. Existing users log in as before.

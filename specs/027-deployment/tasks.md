@@ -49,7 +49,7 @@ Do these tasks before T024; T024 stays the last task (the diff review and the Pu
 
 ### Data
 
-- [ ] T025 [US7] Check the GBIF `media` fields on a real answer (an observation with a photo from the allowed host): which of `creator`, `rightsHolder` and `license` are filled; write the result in the section “Technical notes of the addition” of the plan – `specs/027-deployment/plan.md`
+- [x] T025 [US7] Check the GBIF `media` fields on a real answer (an observation with a photo from the allowed host): which of `creator`, `rightsHolder` and `license` are filled; write the result in the section “Technical notes of the addition” of the plan – `specs/027-deployment/plan.md`
 - [ ] T026 [US7] Add the nullable columns `PhotoCreator` and `PhotoRightsHolder` (maximum 200 characters) and the migration `AddObservationPhotoCredit` – `Api/Entities/Observation.cs`, `Api/Data/Configurations/ObservationConfiguration.cs`, `Api/Migrations/`
 
 ### Tests (written first) (depends on: Data)
