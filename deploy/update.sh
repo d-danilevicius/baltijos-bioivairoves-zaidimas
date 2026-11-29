@@ -58,5 +58,12 @@ for _ in $(seq 1 30); do
 done
 [ "${status:-}" = "healthy" ] || stop "the api is not healthy after the update. Check: docker compose logs api."
 
+# Keep the deployed version in deploy/.env: every later "docker compose" command reads it and must use these images.
+if grep -q '^APP_VERSION=' deploy/.env; then
+  sed -i --follow-symlinks "s/^APP_VERSION=.*/APP_VERSION=$APP_VERSION/" deploy/.env
+else
+  echo "APP_VERSION=$APP_VERSION" >> deploy/.env
+fi
+
 # 9. Final check.
 "$root/deploy/check-deployment.sh" "https://$DOMAIN"

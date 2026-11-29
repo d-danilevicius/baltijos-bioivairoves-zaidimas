@@ -90,7 +90,7 @@ nano deploy/.env
 | `EDGE_SUBNET`, `CADDY_IP`, `EDGE_IP_RANGE` | `/29` network of `web` and `api`, a free address in it for Caddy, and a `/30` range of the same network for the automatic addresses (it must not contain `CADDY_IP`; for `172.28.0.0/29` use `172.28.0.2` and `172.28.0.4/30`) |
 | `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD` | database; use letters and digits only in the password (it is part of the connection string) |
 | `PHOTO_HOST` | host of the GBIF photos; used by the API (`Gbif:PhotoHosts`) and by the Content Security Policy |
-| `APP_VERSION` | version of the images; `update.sh` sets it from the Git commit |
+| `APP_VERSION` | version of the images; `update.sh` sets it from the Git commit and writes it into `deploy/.env` after a successful start |
 | `BACKUP_DIR`, `BACKUP_REMOTE` | local backup folder and the `rclone crypt` remote (see "Backups") |
 
 ### Running the scripts (sudo)
@@ -165,7 +165,8 @@ sx deploy/update.sh
 6. Makes a backup (`deploy/backup.sh pre-migration`). When the backup cannot be made, the migration does not run and the API stays stopped.
 7. Runs the migrations (`dc run --rm migrate`). When they fail, the new API is not started and the API stays stopped.
 8. Starts `api` and `web` and waits until the API is healthy.
-9. Runs `deploy/check-deployment.sh`.
+9. Writes the new `APP_VERSION` into `deploy/.env`, so that every later `dc` command (for example `dc up -d`) uses the deployed images and does not return to the previous version.
+10. Runs `deploy/check-deployment.sh`.
 
 When step 6 or 7 fails, the application is stopped on purpose. Read the message, then follow "Rollback".
 
@@ -174,7 +175,7 @@ When step 6 or 7 fails, the application is stopped on purpose. Read the message,
 First find out what failed:
 
 ```bash
-dc logs migrate          # the message of the migration step
+# the message of the migration step is the output printed by the failed command (`run --rm migrate` removes the container, so `dc logs migrate` shows nothing)
 sudo docker images baltijos-api   # the previous versions that are still on the server
 ```
 
@@ -187,7 +188,7 @@ dc exec db psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c 'SELECT "MigrationId" F
 When the last migration is the one that the previous version knows, start the previous version:
 
 ```bash
-export APP_VERSION=<previous-version>
+sed -i "s/^APP_VERSION=.*/APP_VERSION=<previous-version>/" deploy/.env
 dc up -d api web
 sx deploy/check-deployment.sh https://<domain>
 ```
@@ -197,7 +198,7 @@ sx deploy/check-deployment.sh https://<domain>
 ```bash
 dc stop api
 sx deploy/restore.sh ${BACKUP_DIR}/pre-migration/<file>.dump "$POSTGRES_DB" --replace
-export APP_VERSION=<previous-version>
+sed -i "s/^APP_VERSION=.*/APP_VERSION=<previous-version>/" deploy/.env
 dc up -d api web
 sx deploy/check-deployment.sh https://<domain>
 ```
@@ -329,7 +330,7 @@ These checks need the real HTTPS server and the real proxy. They are carried out
 | A container is not healthy | `dc ps` and `dc logs <service>` |
 | The API stops at the start with a message about the key folder | the `api-keys` volume was created as root; run the `chown` command at the end of "First deployment" |
 | The API rejects every request | `DOMAIN` in `deploy/.env` must be the same as the address in the browser (`AllowedHosts`) |
-| `migrate` fails | `dc logs migrate`; check `POSTGRES_*` in `deploy/.env` and that `db` is healthy |
+| `migrate` fails | read the output printed by the failed `update.sh` or `dc run --rm migrate` (the container is removed after the run); check `POSTGRES_*` in `deploy/.env` and that `db` is healthy |
 | The disk is full | `sudo docker system df`; remove old images (`sudo docker image prune`); the logs are rotated (3 files of 10 MB for each container) |
 | The site is down after a server restart | `systemctl status docker`; `dc ps`; `dc up -d` |
 | Users must log in again after the database was restored without the key volume | expected: the keys are in the separate volume, the sessions end, no data is lost |

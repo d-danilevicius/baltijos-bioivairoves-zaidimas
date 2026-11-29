@@ -29,17 +29,19 @@ compose="${COMPOSE:-docker compose --env-file deploy/.env -f deploy/docker-compo
 psql_in() { $compose exec -T db psql -U "$POSTGRES_USER" -d "$1" -v ON_ERROR_STOP=1 -tA -c "$2" < /dev/null; }
 
 exists="$(psql_in postgres "SELECT 1 FROM pg_database WHERE datname = '$name'")"
-if [ -n "$exists" ]; then
-  tables="$(psql_in "$name" "SELECT count(*) FROM information_schema.tables WHERE table_schema = 'public'")"
-  if [ "$tables" != "0" ] || [ "$name" = "$POSTGRES_DB" ]; then
-    [ "$replace" = "--replace" ] || { echo "Database '$name' is not empty or is the production database. Use another name, or --replace." >&2; exit 1; }
-    [ -t 0 ] || { echo "--replace needs a person to confirm it in the terminal." >&2; exit 1; }
-    if [ "$name" = "$POSTGRES_DB" ]; then
-      # shellcheck disable=SC2086
-      [ -z "$($compose ps --status running -q api)" ] || { echo "Stop the api container first: docker compose stop api." >&2; exit 1; }
-    fi
-    read -r -p "This will DELETE database '$name'. Type its name to confirm: " answer
-    [ "$answer" = "$name" ] || { echo "Not confirmed. Nothing was changed." >&2; exit 1; }
+tables=0
+[ -z "$exists" ] || tables="$(psql_in "$name" "SELECT count(*) FROM information_schema.tables WHERE table_schema = 'public'")"
+# The production name needs the same safeguards also when that database does not exist (for example after it was dropped).
+if [ "$tables" != "0" ] || [ "$name" = "$POSTGRES_DB" ]; then
+  [ "$replace" = "--replace" ] || { echo "Database '$name' is not empty or is the production database. Use another name, or --replace." >&2; exit 1; }
+  [ -t 0 ] || { echo "--replace needs a person to confirm it in the terminal." >&2; exit 1; }
+  if [ "$name" = "$POSTGRES_DB" ]; then
+    # shellcheck disable=SC2086
+    [ -z "$($compose ps --status running -q api)" ] || { echo "Stop the api container first: docker compose stop api." >&2; exit 1; }
+  fi
+  read -r -p "This will DELETE database '$name'. Type its name to confirm: " answer
+  [ "$answer" = "$name" ] || { echo "Not confirmed. Nothing was changed." >&2; exit 1; }
+  if [ -n "$exists" ]; then
     psql_in postgres "DROP DATABASE \"$name\" WITH (FORCE)"
     exists=""
   fi
