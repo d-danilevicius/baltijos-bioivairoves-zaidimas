@@ -145,7 +145,9 @@ describe('LoginPage', () => {
     await userEvent.click(screen.getByRole('button', { name: /Prisijungti/i }))
 
     expect(
-      await screen.findByText('Neteisingas el. paštas ar slaptažodis arba paskyra laikinai užrakinta. Bandykite vėliau.'),
+      await screen.findByText(
+        'Neteisingas el. paštas ar slaptažodis arba paskyra laikinai užrakinta. Bandykite vėliau.',
+      ),
     ).toBeInTheDocument()
   })
 
@@ -189,6 +191,19 @@ describe('LoginPage', () => {
 
     expect(await screen.findByText(emailTooLong)).toBeInTheDocument()
     expect(screen.getByText(passwordTooLong)).toBeInTheDocument()
+  })
+
+  it('hides the session ended message when a failed login shows an error', async () => {
+    vi.mocked(loginUser).mockResolvedValue({ status: 401, body: { errors: { '': ['InvalidCredentials'] } } })
+    renderLoginPage({ pathname: '/login', state: { message: 'Sesija baigėsi. Prisijunkite iš naujo.' } })
+    expect(screen.getByText('Sesija baigėsi. Prisijunkite iš naujo.')).toBeInTheDocument()
+
+    await userEvent.type(screen.getByLabelText('El. paštas'), 'user@example.com')
+    await userEvent.type(screen.getByLabelText('Slaptažodis'), 'WrongPass123')
+    await userEvent.click(screen.getByRole('button', { name: /Prisijungti/i }))
+
+    expect(await screen.findByText(invalidCredentials)).toBeInTheDocument()
+    expect(screen.queryByText('Sesija baigėsi. Prisijunkite iš naujo.')).not.toBeInTheDocument()
   })
 
   it('shows registration success message from router state', () => {

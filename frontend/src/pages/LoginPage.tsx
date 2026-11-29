@@ -27,6 +27,7 @@ export default function LoginPage() {
   const [fieldErrors, setFieldErrors] = useState<LoginFieldErrors>({})
   const [topError, setTopError] = useState<string | undefined>(undefined)
   const [loading, setLoading] = useState(false)
+  const [stateMessageHidden, setStateMessageHidden] = useState(false)
   const navigate = useNavigate()
   const loc = useLocation()
   const state = (loc.state as { message?: string } | null) ?? {}
@@ -34,6 +35,7 @@ export default function LoginPage() {
   async function onSubmit(e: FormEvent) {
     e.preventDefault()
     setTopError(undefined)
+    setStateMessageHidden(true)
 
     const clientErrors = validateLogin(email, password)
     if (Object.keys(clientErrors).length > 0) {
@@ -88,7 +90,7 @@ export default function LoginPage() {
     <PageLayout links={visitorLinks}>
       <Card title="Prisijungimas">
         <form onSubmit={onSubmit}>
-          {state.message && (
+          {state.message && !stateMessageHidden && (
             <div role="status" className="mb-4 text-brand">
               {state.message}
             </div>
