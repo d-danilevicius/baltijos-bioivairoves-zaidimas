@@ -10,14 +10,15 @@ public class PhotoPolicyTests
     private const string Host = "photos.example.org";
     private const string ByNc = "http://creativecommons.org/licenses/by-nc/4.0/";
     private const string Source = "https://example.org/photo/1";
+    private const string Creator = "Jane Photographer";
 
     private readonly PhotoPolicy _policy = new(Options.Create(new GbifOptions { PhotoHosts = [Host] }));
 
     [Fact]
     public void ApproveFirst_WhenTheFirstPhotoIsNotAllowed_ReturnsTheFirstAllowedPhoto()
     {
-        var notAllowed = new GbifPhoto("http://" + Host + "/photos/1.jpg", ByNc, Source);
-        var allowed = new GbifPhoto($"https://{Host}/photos/2.jpg", ByNc, Source);
+        var notAllowed = new GbifPhoto("http://" + Host + "/photos/1.jpg", ByNc, Source, Creator);
+        var allowed = new GbifPhoto($"https://{Host}/photos/2.jpg", ByNc, Source, Creator);
 
         var approved = _policy.ApproveFirst([notAllowed, allowed]);
 
@@ -28,7 +29,7 @@ public class PhotoPolicyTests
     public void ApproveFirst_WithoutPhotos_ReturnsNull()
     {
         Assert.Null(_policy.ApproveFirst(null));
-        Assert.Null(_policy.ApproveFirst([new GbifPhoto("https://other.example.org/1.jpg", ByNc, Source)]));
+        Assert.Null(_policy.ApproveFirst([new GbifPhoto("https://other.example.org/1.jpg", ByNc, Source, Creator)]));
     }
 
     [Theory]
@@ -39,7 +40,7 @@ public class PhotoPolicyTests
     [InlineData("http://creativecommons.org/publicdomain/zero/1.0/", "CC0 1.0")]
     public void Approve_WithAnAllowedLicence_ReturnsThePhotoWithTheShortLicenceText(string licence, string expected)
     {
-        var photo = new GbifPhoto($"https://{Host}/photos/1.jpg", licence, "https://example.org/photo/1");
+        var photo = new GbifPhoto($"https://{Host}/photos/1.jpg", licence, "https://example.org/photo/1", Creator);
 
         var approved = _policy.Approve(photo);
 
@@ -47,6 +48,7 @@ public class PhotoPolicyTests
         Assert.Equal(expected, approved.License);
         Assert.Equal(photo.Url, approved.Url);
         Assert.Equal(photo.SourceUrl, approved.SourceUrl);
+        Assert.Equal(Creator, approved.Creator);
     }
 
     [Theory]
@@ -59,7 +61,7 @@ public class PhotoPolicyTests
     [InlineData(null)]
     public void Approve_WithANotAllowedOrMissingLicence_ReturnsNull(string? licence)
     {
-        var photo = new GbifPhoto($"https://{Host}/photos/1.jpg", licence, Source);
+        var photo = new GbifPhoto($"https://{Host}/photos/1.jpg", licence, Source, Creator);
 
         Assert.Null(_policy.Approve(photo));
     }
@@ -72,7 +74,7 @@ public class PhotoPolicyTests
     [InlineData("")]
     public void Approve_WithANotAllowedAddress_ReturnsNull(string url)
     {
-        var photo = new GbifPhoto(url, ByNc, Source);
+        var photo = new GbifPhoto(url, ByNc, Source, Creator);
 
         Assert.Null(_policy.Approve(photo));
     }
@@ -80,7 +82,7 @@ public class PhotoPolicyTests
     [Fact]
     public void Approve_WithAHostInDifferentLetterCase_ReturnsThePhoto()
     {
-        var photo = new GbifPhoto("https://PHOTOS.example.org/photos/1.jpg", ByNc, Source);
+        var photo = new GbifPhoto("https://PHOTOS.example.org/photos/1.jpg", ByNc, Source, Creator);
 
         Assert.NotNull(_policy.Approve(photo));
     }
@@ -92,7 +94,7 @@ public class PhotoPolicyTests
     [InlineData(null)]
     public void Approve_WithoutASecureSourceLink_ReturnsNull(string? sourceUrl)
     {
-        var photo = new GbifPhoto($"https://{Host}/photos/1.jpg", ByNc, sourceUrl);
+        var photo = new GbifPhoto($"https://{Host}/photos/1.jpg", ByNc, sourceUrl, Creator);
 
         Assert.Null(_policy.Approve(photo));
     }
@@ -100,8 +102,8 @@ public class PhotoPolicyTests
     [Fact]
     public void ApproveFirst_WhenTheFirstPhotoHasNoSourceLink_ReturnsTheFirstPhotoWithALink()
     {
-        var withoutLink = new GbifPhoto($"https://{Host}/photos/1.jpg", ByNc, null);
-        var withLink = new GbifPhoto($"https://{Host}/photos/2.jpg", ByNc, Source);
+        var withoutLink = new GbifPhoto($"https://{Host}/photos/1.jpg", ByNc, null, Creator);
+        var withLink = new GbifPhoto($"https://{Host}/photos/2.jpg", ByNc, Source, Creator);
 
         var approved = _policy.ApproveFirst([withoutLink, withLink]);
 
@@ -119,6 +121,104 @@ public class PhotoPolicyTests
     {
         var policy = new PhotoPolicy(Options.Create(new GbifOptions()));
 
-        Assert.Null(policy.Approve(new GbifPhoto($"https://{Host}/photos/1.jpg", ByNc, Source)));
+        Assert.Null(policy.Approve(new GbifPhoto($"https://{Host}/photos/1.jpg", ByNc, Source, Creator)));
+    }
+
+    [Theory]
+    [InlineData("http://creativecommons.org/licenses/by/4.0/", null)]
+    [InlineData("http://creativecommons.org/licenses/by/4.0/", "")]
+    [InlineData("http://creativecommons.org/licenses/by-nc/4.0/", null)]
+    [InlineData("http://creativecommons.org/licenses/by-nc/4.0/", "   ")]
+    public void Approve_WithCcByOrCcByNcAndNoCreator_ReturnsNull(string licence, string? creator)
+    {
+        var photo = new GbifPhoto($"https://{Host}/photos/1.jpg", licence, Source, creator);
+
+        Assert.Null(_policy.Approve(photo));
+    }
+
+    [Fact]
+    public void Approve_WithCc0AndNoCreator_ReturnsThePhoto()
+    {
+        var photo = new GbifPhoto($"https://{Host}/photos/1.jpg", "http://creativecommons.org/publicdomain/zero/1.0/", Source);
+
+        var approved = _policy.Approve(photo);
+
+        Assert.NotNull(approved);
+        Assert.Null(approved.Creator);
+    }
+
+    [Fact]
+    public void Approve_WhenOnlyARightsHolderExists_DoesNotUseItAsTheCreator()
+    {
+        var photo = new GbifPhoto($"https://{Host}/photos/1.jpg", ByNc, Source, Creator: null, RightsHolder: "Some Owner");
+
+        Assert.Null(_policy.Approve(photo));
+    }
+
+    [Fact]
+    public void Approve_WithACreatorAndARightsHolder_KeepsThemSeparatelyAndTrimmed()
+    {
+        var photo = new GbifPhoto($"https://{Host}/photos/1.jpg", ByNc, Source, "  Jane Photographer ", " Some Owner  ");
+
+        var approved = _policy.Approve(photo);
+
+        Assert.NotNull(approved);
+        Assert.Equal("Jane Photographer", approved.Creator);
+        Assert.Equal("Some Owner", approved.RightsHolder);
+    }
+
+    [Fact]
+    public void Approve_WithAnEmptyRightsHolder_ReturnsThePhotoWithoutIt()
+    {
+        var photo = new GbifPhoto($"https://{Host}/photos/1.jpg", ByNc, Source, Creator, "   ");
+
+        var approved = _policy.Approve(photo);
+
+        Assert.NotNull(approved);
+        Assert.Null(approved.RightsHolder);
+    }
+
+    [Fact]
+    public void Approve_WithACreditOf200Characters_ReturnsThePhoto()
+    {
+        var photo = new GbifPhoto($"https://{Host}/photos/1.jpg", ByNc, Source, new string('a', 200), new string('b', 200));
+
+        Assert.NotNull(_policy.Approve(photo));
+    }
+
+    [Fact]
+    public void Approve_WithACreatorLongerThan200Characters_ReturnsNull()
+    {
+        var photo = new GbifPhoto($"https://{Host}/photos/1.jpg", ByNc, Source, new string('a', 201));
+
+        Assert.Null(_policy.Approve(photo));
+    }
+
+    [Fact]
+    public void Approve_WithARightsHolderLongerThan200Characters_ReturnsNull()
+    {
+        var photo = new GbifPhoto($"https://{Host}/photos/1.jpg", ByNc, Source, Creator, new string('b', 201));
+
+        Assert.Null(_policy.Approve(photo));
+    }
+
+    [Theory]
+    [InlineData("CC BY 4.0", true)]
+    [InlineData("CC BY-NC 4.0", true)]
+    [InlineData("CC0 1.0", false)]
+    public void RequiresCredit_ForTheShortLicenceText_IsTrueOnlyWhenTheLicenceNeedsACreator(string licence, bool expected)
+    {
+        Assert.Equal(expected, PhotoPolicy.RequiresCredit(licence));
+    }
+
+    [Theory]
+    [InlineData("CC BY 4.0", "https://creativecommons.org/licenses/by/4.0/")]
+    [InlineData("CC BY 3.0", "https://creativecommons.org/licenses/by/3.0/")]
+    [InlineData("CC BY-NC 4.0", "https://creativecommons.org/licenses/by-nc/4.0/")]
+    [InlineData("CC0 1.0", "https://creativecommons.org/publicdomain/zero/1.0/")]
+    [InlineData("All rights reserved", null)]
+    public void LicenceUrl_ForTheShortLicenceText_ReturnsTheLinkToTheLicenceText(string licence, string? expected)
+    {
+        Assert.Equal(expected, PhotoPolicy.LicenceUrl(licence));
     }
 }
