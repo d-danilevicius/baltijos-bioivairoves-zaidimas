@@ -94,7 +94,8 @@ else
 fi
 
 # 10. Containers: ports, health, network, keys, logs
-for service in db migrate api; do
+# The migration step runs with "run --rm", so it leaves no container; its success is checked by the procedure itself.
+for service in db api; do
   ids="$($compose ps -a -q "$service" 2>/dev/null)"
   if [ -n "$ids" ] && ! docker inspect --format '{{json .NetworkSettings.Ports}}' "$ids" | grep -q 'HostPort'; then
     pass "$service publishes no port"
