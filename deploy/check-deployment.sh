@@ -17,6 +17,8 @@ skip() { echo "SKIP: $1"; }
 fail() { echo "FAIL: $1"; failed=1; }
 # check "<passed text>" "<failed text>" <command...> : passes when the command succeeds
 check() { local passed="$1" failed_text="$2"; shift 2; if "$@"; then pass "$passed"; else fail "$failed_text"; fi; }
+# equals is called indirectly by check
+# shellcheck disable=SC2329
 equals() { [ "$1" = "$2" ]; }
 
 status_of() { curl "${curl_options[@]}" --path-as-is --output /dev/null --write-out '%{http_code}' "$@"; }
