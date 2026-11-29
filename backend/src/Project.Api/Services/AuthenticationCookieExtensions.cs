@@ -32,22 +32,24 @@ public static class AuthenticationCookieExtensions
                 {
                     if (IsApiRequest(ctx.Request))
                     {
-                        ctx.Response.StatusCode = StatusCodes.Status401Unauthorized;
-                        return System.Threading.Tasks.Task.CompletedTask;
+                        return UnauthenticatedResponse.WriteAsync(ctx.Response);
                     }
 
                     ctx.Response.Redirect(ctx.RedirectUri);
                     return System.Threading.Tasks.Task.CompletedTask;
                 },
-                OnRedirectToAccessDenied = ctx =>
+                OnRedirectToAccessDenied = async ctx =>
                 {
                     if (IsApiRequest(ctx.Request))
                     {
-                        return AccessDeniedResponse.WriteAsync(ctx.Response);
+                        // FR-007: every 403 of the policies and of Forbid() passes here
+                        var audit = ctx.HttpContext.RequestServices.GetRequiredService<IAccessDeniedAudit>();
+                        await audit.WriteAsync(ctx.HttpContext.User, ctx.HttpContext.RequestAborted);
+                        await AccessDeniedResponse.WriteAsync(ctx.Response);
+                        return;
                     }
 
                     ctx.Response.Redirect(ctx.RedirectUri);
-                    return System.Threading.Tasks.Task.CompletedTask;
                 }
             };
         });

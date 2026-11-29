@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
+using Project.Api.Authorization;
 using Project.Api.DTOs.Requests;
 using Project.Api.DTOs.Responses;
 using Project.Api.Security;
@@ -89,7 +90,7 @@ public class AuthController : ControllerBase
         var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
         if (string.IsNullOrWhiteSpace(userId))
         {
-            return Unauthorized();
+            return Unauthorized(UnauthenticatedResponse.Details());
         }
 
         await _loginService.LogoutAsync(userId, HttpContext.RequestAborted);
@@ -109,7 +110,7 @@ public class AuthController : ControllerBase
 
         if (string.IsNullOrEmpty(id) || string.IsNullOrEmpty(userName) || string.IsNullOrEmpty(email) || string.IsNullOrEmpty(role))
         {
-            return Unauthorized();
+            return Unauthorized(UnauthenticatedResponse.Details());
         }
 
         var response = new CurrentUserResponse
