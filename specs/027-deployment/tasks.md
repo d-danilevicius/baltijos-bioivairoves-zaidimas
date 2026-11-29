@@ -54,7 +54,7 @@ Do these tasks before T024; T024 stays the last task (the diff review and the Pu
 
 ### Tests (written first) (depends on: Data)
 
-- [ ] T027 [US7] Unit tests of the registration gate: open outside Production without a code; closed in Production without a code; correct code and confirmation; wrong, missing and different-case code; no confirmation – `Unit/Registration/RegistrationGateTests.cs`
+- [x] T027 [US7] Unit tests of the registration gate: open outside Production without a code; closed in Production without a code; correct code and confirmation; wrong, missing and different-case code; no confirmation – `Unit/Registration/RegistrationGateTests.cs`
 - [ ] T028 [US7] Integration tests of the registration with the code: 201, 400 for a wrong or missing code and for no confirmation; Production without a code closes the registration and an existing user logs in; the answer and the logs do not contain the code; an existing e-mail is not revealed without the code; update the existing registration tests for the new fields – `Integ/Registration/RegistrationInviteTests.cs`
 - [ ] T029 [US7] Unit tests of the photo credit: `PhotoPolicy` (CC BY and CC BY-NC need a creator, the rights holder does not replace it, CC0 needs none, empty and too long values, `LicenceUrl`), the parser (`creator` and `rightsHolder` read separately) and the help builder (an old record without a creator and with CC BY shows no photo; with CC0 it does) – `Unit/Gbif/`, `Unit/Help/`
 - [ ] T030 [US7] Integration tests: the GBIF task creation stores the creator and the rights holder; the help answer contains them and the licence link; an observation without a creator and with CC BY has no photo – `Integ/Help/`, `Integ/Gbif/`
