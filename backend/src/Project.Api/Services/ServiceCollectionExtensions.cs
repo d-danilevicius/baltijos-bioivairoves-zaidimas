@@ -57,6 +57,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IActionLogWriter, ActionLogWriter>();
         services.AddSingleton<AccessDeniedThrottle>();
         services.AddScoped<IAccessDeniedAudit, AccessDeniedAudit>();
+        services.AddScoped<IReadinessService, ReadinessService>();
         services.AddScoped<ILoginService, LoginService>();
         services.AddSingleton<IClassCodeGenerator, ClassCodeGenerator>();
         services.AddScoped<IClassService, ClassService>();
