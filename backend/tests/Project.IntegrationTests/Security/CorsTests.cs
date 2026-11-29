@@ -6,7 +6,6 @@ using System.Net.Http;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
-using Microsoft.Extensions.Configuration;
 using Project.IntegrationTests.Registration;
 using Xunit;
 
@@ -87,7 +86,11 @@ public sealed class CorsTests : IClassFixture<RegistrationApiFixture>, IDisposab
             .WithWebHostBuilder(builder =>
             {
                 builder.UseEnvironment(environment);
-                builder.ConfigureAppConfiguration((_, configuration) => configuration.AddInMemoryCollection(values));
+                // UseSetting is read by the top-level code of Program.cs, ConfigureAppConfiguration is not
+                foreach (var (key, value) in values)
+                {
+                    builder.UseSetting(key, value);
+                }
             })
             .CreateClient(new WebApplicationFactoryClientOptions
             {
