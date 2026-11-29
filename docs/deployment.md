@@ -50,7 +50,7 @@ After a server restart Docker starts the containers by itself (`restart: unless-
 All commands below are run from the repository root by the normal user (not root). To shorten them:
 
 ```bash
-alias dc='docker compose --env-file deploy/.env -f deploy/docker-compose.yml'
+alias dc='sudo docker compose --env-file deploy/.env -f deploy/docker-compose.yml'
 ```
 
 Some commands below use the values of `deploy/.env` (for example `$POSTGRES_DB`, `${BACKUP_DIR}`). Load them into the shell first:
@@ -93,6 +93,16 @@ nano deploy/.env
 | `APP_VERSION` | version of the images; `update.sh` sets it from the Git commit |
 | `BACKUP_DIR`, `BACKUP_REMOTE` | local backup folder and the `rclone crypt` remote (see "Backups") |
 
+### Running the scripts (sudo)
+
+The `deploy` user is not in the `docker` group (that would give it the rights of root), so Docker and the scripts run with `sudo`. `sudo` does not pass the `rclone` configuration of the normal user and Git refuses a repository of another owner, so define this function once (add it to `~/.bashrc`):
+
+```bash
+sx() { sudo env RCLONE_CONFIG="$HOME/.config/rclone/rclone.conf" GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=safe.directory GIT_CONFIG_VALUE_0="$HOME/baltijos" "$@"; }
+```
+
+Use `sx deploy/update.sh`, `sx deploy/backup.sh <kind>`, `sx deploy/restore.sh ...` and `sx deploy/check-deployment.sh ...`. The path of the `rclone` configuration is `~/.config/rclone/rclone.conf` of the `deploy` user. The `deploy/.env` file stays owned by `deploy` (mode 600).
+
 ## 5. First deployment
 
 Use this procedure only on a server where the application has never run. It does not stop anything and makes no backup (there is no data yet). For a running application use "Update".
@@ -124,7 +134,7 @@ Use this procedure only on a server where the application has never run. It does
 5. Check the deployment:
 
    ```bash
-   deploy/check-deployment.sh https://<domain>
+   sx deploy/check-deployment.sh https://<domain>
    ```
 
    Every item must be `PASS`. If Caddy cannot get the certificate, read `dc logs web` (usually the domain does not point to the server yet).
@@ -142,7 +152,7 @@ Use this procedure when the application already runs. It is separate from the fi
 
 ```bash
 git pull
-deploy/update.sh
+sx deploy/update.sh
 ```
 
 `update.sh` does these steps in this order and stops at the first failure:
@@ -179,17 +189,17 @@ When the last migration is the one that the previous version knows, start the pr
 ```bash
 export APP_VERSION=<previous-version>
 dc up -d api web
-deploy/check-deployment.sh https://<domain>
+sx deploy/check-deployment.sh https://<domain>
 ```
 
 **B. A migration was applied that the previous version cannot use.** Restore the database from the backup made before the migrations (the newest file in `${BACKUP_DIR}/pre-migration/`, or the same file from the encrypted remote, see "Restore test"), then start the previous version:
 
 ```bash
 dc stop api
-deploy/restore.sh ${BACKUP_DIR}/pre-migration/<file>.dump "$POSTGRES_DB" --replace
+sx deploy/restore.sh ${BACKUP_DIR}/pre-migration/<file>.dump "$POSTGRES_DB" --replace
 export APP_VERSION=<previous-version>
 dc up -d api web
-deploy/check-deployment.sh https://<domain>
+sx deploy/check-deployment.sh https://<domain>
 ```
 
 `restore.sh` asks to type the database name, because the production database is deleted and created again. Data that users saved after the backup are lost; the time of the backup is in the file name.
@@ -219,37 +229,40 @@ Every backup is written to `${BACKUP_DIR}/<kind>/` and copied to `${BACKUP_REMOT
    ```
 
 2. Save both passwords **outside the server and outside the backup storage** (the owner's password manager). Without them the backups cannot be read. `rclone obscure` is not encryption: the configuration file is a secret, never put it in Git. To read the saved passwords from the configuration use `rclone config show backup-crypt` and `rclone reveal <obscured-value>`.
-3. Write the remote in `deploy/.env`: `BACKUP_REMOTE=backup-crypt:baltijos` and `BACKUP_DIR=/var/backups/baltijos` (the folder must be writable by the normal user: `sudo mkdir -p /var/backups/baltijos && sudo chown deploy: /var/backups/baltijos`).
+3. Write the remote in `deploy/.env`: `BACKUP_REMOTE=backup-crypt:baltijos` and `BACKUP_DIR=/var/backups/baltijos` (the scripts run as root, so the folder belongs to root: `sudo mkdir -p /var/backups/baltijos && sudo chmod 700 /var/backups/baltijos`; new files get the mode `600` and new folders `700`, because the backups hold personal data).
 
 ### 8.2 Schedule
 
-`crontab -e` of the normal user (repository path as on the server):
+`sudo crontab -e` (the crontab of root, because Docker needs root; `RCLONE_CONFIG` gives the `rclone` configuration of the `deploy` user; repository path as on the server):
 
 ```cron
-17 3 * * * /home/deploy/baltijos/deploy/backup.sh daily >> /var/backups/baltijos/cron.log 2>&1
-47 3 * * 0 /home/deploy/baltijos/deploy/backup.sh weekly >> /var/backups/baltijos/cron.log 2>&1
+17 3 * * * RCLONE_CONFIG=/home/deploy/.config/rclone/rclone.conf /home/deploy/baltijos/deploy/backup.sh daily >> /var/backups/baltijos/cron.log 2>&1
+47 3 * * 0 RCLONE_CONFIG=/home/deploy/.config/rclone/rclone.conf /home/deploy/baltijos/deploy/backup.sh weekly >> /var/backups/baltijos/cron.log 2>&1
 ```
 
-Check the result: `tail /var/backups/baltijos/backup.log`; a line with `FAILED` needs attention.
+Check the result: `sudo tail /var/backups/baltijos/backup.log`; a line with `FAILED` needs attention.
+
+The tests of feature 027 used a folder on the same server as the `crypt` remote: it proves the encryption and the copy, but it is not a storage outside the server. In production the remote must be a storage outside the server. The cron jobs and the real storage are checked at the production deployment.
 
 ## 9. Restore test
 
 Restore always goes into a separate database; the running database is not touched. Use a clean `rclone` configuration made from the saved passwords (not the file from the server) to prove that the backups can be read without the server:
 
 ```bash
-export RCLONE_CONFIG=/tmp/restore-test.conf          # a new, empty configuration
+umask 077
+export RCLONE_CONFIG="$(mktemp --suffix=.conf)"      # a new, empty configuration
 rclone config create offsite <type> <settings of the storage>
 rclone config create backup-crypt crypt remote offsite:<bucket-or-folder> password '<saved password>' password2 '<saved salt>'
 rclone lsf backup-crypt:baltijos/daily/              # the names are decrypted
 mkdir -p /tmp/restore && rclone copy backup-crypt:baltijos/daily/<file>.dump /tmp/restore/
-deploy/restore.sh /tmp/restore/<file>.dump restore_test
+sx deploy/restore.sh /tmp/restore/<file>.dump restore_test
 ```
 
 `restore.sh` prints the number of rows of `AspNetUsers`, `Classes`, `ClassTasks` and `Submissions`; compare them with the running database. Remove the test database and the files:
 
 ```bash
 dc exec -T db psql -U "$POSTGRES_USER" -d postgres -c 'DROP DATABASE restore_test'
-rm -rf /tmp/restore /tmp/restore-test.conf
+rm -rf /tmp/restore "$RCLONE_CONFIG"
 unset RCLONE_CONFIG
 ```
 
@@ -257,21 +270,38 @@ Results of the tests:
 
 | Date | Where | Backup file | Check | Result |
 |---|---|---|---|---|
-| | | | | |
+| 2026-11-29 | test server, local `crypt` remote (same server) | `project-daily-20261129-220232.dump` | the offsite file has no `PGDMP` and no table names; a clean `rclone` configuration reads it and the SHA-256 of the original and the decrypted file are equal; a wrong password reads nothing (exit code 3) | OK |
+| 2026-11-29 | test server | the same file | `restore.sh` into `restore_test`: `AspNetUsers` 3, `Classes` 1, `ClassTasks` 9, `Submissions` 0, equal to the running database; a second restore into the same database is refused | OK |
+| 2026-11-29 | test server | `pre-migration` | an old file (40 days) stays after a failed copy and is removed after a successful backup | OK |
+| 2026-11-29 | test server | `daily`, `weekly`, `pre-migration` | new files have the mode 600 and new folders 700 | OK |
 
 ## 10. Deployment check
 
 After every deployment (`update.sh` runs it at the end):
 
 ```bash
-deploy/check-deployment.sh https://<domain>
+sx deploy/check-deployment.sh https://<domain>
 ```
 
-For a local deployment with a local certificate: `CHECK_INSECURE=1 deploy/check-deployment.sh https://<name>.localhost`, or (better) trust the local CA of Caddy: copy `/data/caddy/pki/authorities/local/root.crt` from the `web` container and run the script with `CURL_CA_BUNDLE=<path of root.crt>`. Use a name such as `test.localhost`, not `localhost`: ASP.NET Core does not send the HSTS header for the host `localhost`.
+For a local deployment with a local certificate: `sx env CHECK_INSECURE=1 deploy/check-deployment.sh https://<name>.localhost`, or (better) trust the local CA of Caddy: copy `/data/caddy/pki/authorities/local/root.crt` from the `web` container and run `sx env CURL_CA_BUNDLE=<path of root.crt> deploy/check-deployment.sh https://<name>.localhost` (without the certificate `curl` stops with `curl: (60)`). Use a name such as `test.localhost`, not `localhost`: ASP.NET Core does not send the HSTS header for the host `localhost`.
 
 It prints `PASS`, `FAIL` or `SKIP` for each item and ends with a non-zero code when any item failed. It checks: HTTP is redirected to HTTPS; `/api/health` answers 200; `/api/health/ready` and its variants are not served; `/login` returns the page; `/api`, `/api/unknown` and the same in other letter case do not return the page; the headers of the web page and of `/api` (one of each); a foreign `Origin` gets no CORS header; only ports 22, 80 and 443 listen on the server; `db` and `api` publish no port; every container runs and is healthy (the migration step runs with `run --rm`, so it leaves no container, and the procedures stop when it fails); the log rotation is set; `db` cannot reach the internet and `api` can reach GBIF; `/keys` belongs to the non-root user of the API, is writable and closed to others.
 
 The Content Security Policy is checked in a browser on the deployed site: open the home page, registration, login, profile, class list and class information, task creation with the location map, task list, a task with its help and a GBIF photo, and the confirmation dialog. The map tiles and the photo must load and the browser console must show no policy violation.
+
+### Failure checks made on the test server (2026-11-29)
+
+| Scenario | Result |
+|---|---|
+| wrong database password | the migration failed (`28P01`); `update.sh` stopped with exit code 1; `api` stayed stopped |
+| different versions of the `api` and `migrate` images | `STOP: the versions differ`, exit code 1, the running application was not changed |
+| the pre-migration backup fails (unknown remote) | `STOP`, exit code 1, the migration did not run, `api` stayed stopped; after a good run the application started again |
+| `restore.sh` into the production database; `--replace` while `api` runs; a non-empty database | refused (exit code 1), nothing was changed |
+| `docker compose restart` and a restart of the Docker service | all containers healthy; a login made before the restart stayed valid |
+| new `api-keys` volume | owner 1654, mode 700, one key file |
+| successful `update.sh` | the migration finished with exit code 0, `check-deployment.sh` passed; `migrate` has no `ports` in `docker compose config` |
+
+With a local certificate the check inside `update.sh` fails (`curl: (60)`) unless `CURL_CA_BUNDLE` is set; a production certificate is trusted by `curl`.
 
 ## 11. Security checks left from feature 026
 
