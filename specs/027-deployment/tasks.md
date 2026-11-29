@@ -18,7 +18,7 @@ Do the tasks in order. Each phase depends on the previous one. Tests and checks 
 
 ## Implementation (depends on: Tests)
 
-- [ ] T004 [US1] [US2] Make `Cors:AllowedOrigins` an empty list by default (the development frontend uses the Vite proxy) – `Api/appsettings.json`
+- [x] T004 [US1] [US2] Make `Cors:AllowedOrigins` an empty list by default (the development frontend uses the Vite proxy) – `Api/appsettings.json`
 - [ ] T005 [US2] Add `.dockerignore` for the build context – `.dockerignore`
 - [ ] T006 [US2] [US3] Write the API Dockerfile: stage `build` (publish and the migration bundle from the same sources), final stages `migrate` and `api` (non-root user `app`, `/keys` owned by `app`, `curl` for the health check, label `app.version` from `APP_VERSION`) – `deploy/api/Dockerfile`
 - [ ] T007 [US1] [US2] Write the web Dockerfile: the build stage of the React application (without `VITE_API_URL`) and the Caddy stage that contains the build and the `Caddyfile` – `deploy/web/Dockerfile`
