@@ -95,9 +95,40 @@ public class LoginService : ILoginService
 
     public async Task LogoutAsync(string userId, CancellationToken cancellationToken)
     {
+        await UpdateSecurityStampAsync(userId);
         await _signInManager.SignOutAsync();
         var occurred = _timeProvider.GetUtcNow().UtcDateTime;
         await _actionLogWriter.WriteAsync(userId, ActionName.Logout, occurred, cancellationToken);
         _logger.LogInformation("Logout for user {UserId}", userId ?? "<null>");
+    }
+
+    // FR-010: a new security stamp ends the other copies of the cookie at their next check.
+    // A failure is logged without secrets; the browser is still signed out. A cancellation is not swallowed.
+    private async Task UpdateSecurityStampAsync(string userId)
+    {
+        if (string.IsNullOrEmpty(userId))
+        {
+            return;
+        }
+
+        try
+        {
+            var user = await _userManager.FindByIdAsync(userId);
+            if (user == null)
+            {
+                return;
+            }
+
+            var result = await _userManager.UpdateSecurityStampAsync(user);
+            if (!result.Succeeded)
+            {
+                var codes = string.Join(",", result.Errors.Select(error => error.Code));
+                _logger.LogWarning("Security stamp update failed for user {UserId}: {ErrorCodes}", userId, codes);
+            }
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            _logger.LogWarning("Security stamp update failed for user {UserId}: {ExceptionType}", userId, exception.GetType().Name);
+        }
     }
 }
