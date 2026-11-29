@@ -41,7 +41,7 @@ check "/api/health answers 200" "/api/health does not answer 200" equals "$(stat
 # 3. The readiness check is not served publicly (also in other forms)
 for path in /api/health/ready /api/health/ready/ /API/HEALTH/READY //api/health/ready /api/./health/ready '/api/health/ready%2F'; do
   code="$(status_of "$base_url$path")"
-  if [ "$code" != "200" ] && ! body_of "$base_url$path" | grep -q '"status":"ready"'; then
+  if [ "$code" = "404" ]; then
     pass "readiness is not served at $path ($code)"
   else
     fail "readiness is served at $path ($code)"
@@ -131,7 +131,7 @@ fi
 # shellcheck disable=SC2016
 keys="$($compose exec -T api sh -c 'echo "$(id -u) $(stat -c "%u %a" /keys)"; test -w /keys && echo writable' 2>/dev/null | tr '\n' ' ')"
 read -r process_user keys_owner keys_mode writable <<<"$keys"
-if [ -n "$process_user" ] && [ "$process_user" != "0" ] && [ "$keys_owner" = "$process_user" ] && [ "$writable" = "writable" ] && [ "${keys_mode: -1}" = "0" ]; then
+if [ -n "$process_user" ] && [ "$process_user" != "0" ] && [ "$keys_owner" = "$process_user" ] && [ "$writable" = "writable" ] && [ "$keys_mode" = "700" ]; then
   pass "/keys belongs to the non-root user $process_user, is writable and closed to others ($keys_mode)"
 else
   fail "/keys check failed ($keys)"
