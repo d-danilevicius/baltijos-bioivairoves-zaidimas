@@ -3,7 +3,7 @@ import type { RegisterRequest } from '../types/auth'
 
 describe('validateRegistration', () => {
   it('accepts valid values', () => {
-    const v = { email: 'a@b.com', userName: 'user_12', password: 'Password123', role: 'Student' as const }
+    const v = { email: 'a@b.com', userName: 'user_12', password: 'Password123', role: 'Student' as const, inviteCode: 'code-1', adultConfirmed: true }
     const errors = validateRegistration(v)
     expect(errors).toEqual({})
   })
@@ -34,5 +34,17 @@ describe('validateRegistration', () => {
 
   it('rejects invalid role', () => {
     expect(validateRegistration({ role: 'Admin' as unknown as RegisterRequest['role'] }).role).toBe('NotAllowed')
+  })
+
+  it('rejects an empty or blank invitation code', () => {
+    expect(validateRegistration({ inviteCode: '' }).inviteCode).toBe('Required')
+    expect(validateRegistration({ inviteCode: '   ' }).inviteCode).toBe('Required')
+    expect(validateRegistration({ inviteCode: 'code-1' }).inviteCode).toBeUndefined()
+  })
+
+  it('rejects a missing or false adult confirmation', () => {
+    expect(validateRegistration({}).adultConfirmed).toBe('Required')
+    expect(validateRegistration({ adultConfirmed: false }).adultConfirmed).toBe('Required')
+    expect(validateRegistration({ adultConfirmed: true }).adultConfirmed).toBeUndefined()
   })
 })

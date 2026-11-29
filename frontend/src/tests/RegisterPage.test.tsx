@@ -5,6 +5,7 @@ import RegisterPage from '../pages/RegisterPage'
 import LoginPage from '../pages/LoginPage'
 import * as api from '../api/authApi'
 import { tooManyRequests } from '../helpers/tooManyRequestsMessage'
+import { messages } from '../helpers/registrationMessage'
 
 function renderWithRoutes() {
   return render(
@@ -15,6 +16,11 @@ function renderWithRoutes() {
       </Routes>
     </MemoryRouter>,
   )
+}
+
+async function fillInviteFields(code = 'code-1') {
+  await userEvent.type(screen.getByLabelText(/Kvietimo kodas/), code)
+  await userEvent.click(screen.getByLabelText(/pilnametis/i))
 }
 
 describe('RegisterPage', () => {
@@ -38,6 +44,7 @@ describe('RegisterPage', () => {
     await userEvent.type(screen.getByLabelText(/Naudotojo vardas/), 'user1')
     await userEvent.type(screen.getByLabelText(/Slaptažodis/), 'short')
     await userEvent.click(screen.getByLabelText(/Mokinys/))
+    await fillInviteFields()
     await userEvent.click(screen.getByRole('button', { name: /Registruotis/i }))
     expect(await screen.findByText(/Slaptažodį turi sudaryti/)).toBeInTheDocument()
     expect(mock).not.toHaveBeenCalled()
@@ -51,6 +58,7 @@ describe('RegisterPage', () => {
     await userEvent.type(screen.getByLabelText(/Naudotojo vardas/), 'user1')
     await userEvent.type(screen.getByLabelText(/Slaptažodis/), 'Password123')
     await userEvent.click(screen.getByLabelText(/Mokinys/))
+    await fillInviteFields()
     await userEvent.click(screen.getByRole('button', { name: /Registruotis/i }))
     await waitFor(() => expect(screen.getByRole('heading', { name: 'Prisijungimas' })).toBeInTheDocument())
     expect(screen.getByText(/Paskyra sukurta. Prisijunkite./)).toBeInTheDocument()
@@ -64,6 +72,7 @@ describe('RegisterPage', () => {
     await userEvent.type(screen.getByLabelText(/Naudotojo vardas/), 'user1')
     await userEvent.type(screen.getByLabelText(/Slaptažodis/), 'Password123')
     await userEvent.click(screen.getByLabelText(/Mokinys/))
+    await fillInviteFields()
     await userEvent.click(screen.getByRole('button', { name: /Registruotis/i }))
     expect(await screen.findByText(/Šis el. pašto adresas jau užregistruotas./)).toBeInTheDocument()
     expect((screen.getByLabelText(/El. paštas/) as HTMLInputElement).value).toBe('a@b.com')
@@ -77,6 +86,7 @@ describe('RegisterPage', () => {
     await userEvent.type(screen.getByLabelText(/Naudotojo vardas/), 'user1')
     await userEvent.type(screen.getByLabelText(/Slaptažodis/), 'Password123')
     await userEvent.click(screen.getByLabelText(/Mokinys/))
+    await fillInviteFields()
     await userEvent.click(screen.getByRole('button', { name: /Registruotis/i }))
 
     expect(await screen.findByText(tooManyRequests)).toBeInTheDocument()
@@ -93,6 +103,7 @@ describe('RegisterPage', () => {
     await userEvent.type(screen.getByLabelText(/Naudotojo vardas/), 'user1')
     await userEvent.type(screen.getByLabelText(/Slaptažodis/), 'Password123')
     await userEvent.click(screen.getByLabelText(/Mokinys/))
+    await fillInviteFields()
     await userEvent.click(screen.getByRole('button', { name: /Registruotis/i }))
     expect(await screen.findByText(/Toks naudotojo vardas jau naudojamas./)).toBeInTheDocument()
   })
@@ -105,6 +116,7 @@ describe('RegisterPage', () => {
     await userEvent.type(screen.getByLabelText(/Naudotojo vardas/), 'user1')
     await userEvent.type(screen.getByLabelText(/Slaptažodis/), 'Password123')
     await userEvent.click(screen.getByLabelText(/Mokinys/))
+    await fillInviteFields()
     await userEvent.click(screen.getByRole('button', { name: /Registruotis/i }))
     expect(await screen.findByText(/Nepavyko užregistruoti. Bandykite vėliau./)).toBeInTheDocument()
   })
@@ -121,9 +133,70 @@ describe('RegisterPage', () => {
     await userEvent.type(screen.getByLabelText(/Naudotojo vardas/), 'user1')
     await userEvent.type(screen.getByLabelText(/Slaptažodis/), 'Password123')
     await userEvent.click(screen.getByLabelText(/Mokinys/))
+    await fillInviteFields()
     await userEvent.click(screen.getByRole('button', { name: /Registruotis/i }))
     expect(screen.getByRole('button', { name: /Registruotis/i })).toBeDisabled()
     resolve({ status: 201, body: { id: '1', userName: 'u', role: 'Student' } })
     await waitFor(() => expect(screen.getByRole('heading', { name: 'Prisijungimas' })).toBeInTheDocument())
+  })
+
+  it('has labelled fields for the invitation code and the adult confirmation', () => {
+    renderWithRoutes()
+
+    expect(screen.getByLabelText(/Kvietimo kodas/)).toBeInTheDocument()
+    expect(screen.getByRole('checkbox', { name: /pilnametis/i })).not.toBeChecked()
+  })
+
+  it('links the testing conditions of the about page', () => {
+    renderWithRoutes()
+
+    expect(screen.getByRole('link', { name: /Testavimo sąlygos/i })).toHaveAttribute('href', '/about#testing-conditions')
+  })
+
+  it('empty invitation fields show errors as text and do not call API', async () => {
+    const mock = vi.spyOn(api, 'registerUser')
+    renderWithRoutes()
+    await userEvent.type(screen.getByLabelText(/El. paštas/), 'a@b.com')
+    await userEvent.type(screen.getByLabelText(/Naudotojo vardas/), 'user1')
+    await userEvent.type(screen.getByLabelText(/Slaptažodis/), 'Password123')
+    await userEvent.click(screen.getByLabelText(/Mokinys/))
+    await userEvent.click(screen.getByRole('button', { name: /Registruotis/i }))
+
+    expect(await screen.findByText(messages.field.inviteCode.Required)).toBeInTheDocument()
+    expect(screen.getByText(messages.field.adultConfirmed.Required)).toBeInTheDocument()
+    expect(mock).not.toHaveBeenCalled()
+  })
+
+  it('sends the invitation code and the adult confirmation to the server', async () => {
+    const mock = vi.spyOn(api, 'registerUser')
+    mock.mockResolvedValue({ status: 201, body: { id: '1', userName: 'u', role: 'Student' } })
+    renderWithRoutes()
+    await userEvent.type(screen.getByLabelText(/El. paštas/), 'a@b.com')
+    await userEvent.type(screen.getByLabelText(/Naudotojo vardas/), 'user1')
+    await userEvent.type(screen.getByLabelText(/Slaptažodis/), 'Password123')
+    await userEvent.click(screen.getByLabelText(/Mokinys/))
+    await fillInviteFields('secret-code')
+    await userEvent.click(screen.getByRole('button', { name: /Registruotis/i }))
+
+    await waitFor(() =>
+      expect(mock).toHaveBeenCalledWith(expect.objectContaining({ inviteCode: 'secret-code', adultConfirmed: true })),
+    )
+  })
+
+  it.each([
+    ['Invalid', messages.field.inviteCode.Invalid],
+    ['Closed', messages.field.inviteCode.Closed],
+  ])('400 with the invitation code error %s shows its text and keeps the entered values', async (code, text) => {
+    vi.spyOn(api, 'registerUser').mockResolvedValue({ status: 400, body: { errors: { inviteCode: [code] } } })
+    renderWithRoutes()
+    await userEvent.type(screen.getByLabelText(/El. paštas/), 'a@b.com')
+    await userEvent.type(screen.getByLabelText(/Naudotojo vardas/), 'user1')
+    await userEvent.type(screen.getByLabelText(/Slaptažodis/), 'Password123')
+    await userEvent.click(screen.getByLabelText(/Mokinys/))
+    await fillInviteFields()
+    await userEvent.click(screen.getByRole('button', { name: /Registruotis/i }))
+
+    expect(await screen.findByText(text)).toBeInTheDocument()
+    expect((screen.getByLabelText(/El. paštas/) as HTMLInputElement).value).toBe('a@b.com')
   })
 })
