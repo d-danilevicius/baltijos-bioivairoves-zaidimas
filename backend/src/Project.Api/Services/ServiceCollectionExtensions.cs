@@ -2,9 +2,11 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 using Project.Api.Authorization;
 using Project.Api.Data;
 using Project.Api.Entities;
+using Project.Api.Security;
 
 namespace Project.Api.Services;
 
@@ -12,6 +14,8 @@ public static class ServiceCollectionExtensions
 {
     public static IServiceCollection AddProjectIdentity(this IServiceCollection services, IConfiguration configuration)
     {
+        services.AddSecuritySettings(configuration);
+
         services.AddIdentity<ApplicationUser, IdentityRole>(options =>
         {
             // Password length according to spec
@@ -30,6 +34,14 @@ public static class ServiceCollectionExtensions
         .AddEntityFrameworkStores<ApplicationDbContext>()
         .AddDefaultTokenProviders();
 
+        // FR-001: lockout values come from the validated settings
+        services.AddOptions<IdentityOptions>().Configure<IOptions<LockoutSettings>>((options, lockout) =>
+        {
+            options.Lockout.AllowedForNewUsers = true;
+            options.Lockout.MaxFailedAccessAttempts = lockout.Value.MaxFailedAttempts;
+            options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(lockout.Value.Minutes);
+        });
+
         // Configure authentication cookie and TimeProvider for tests
         services.AddAuthenticationCookieConfiguration();
 
@@ -43,6 +55,9 @@ public static class ServiceCollectionExtensions
     {
         services.AddScoped<IRegistrationService, RegistrationService>();
         services.AddScoped<IActionLogWriter, ActionLogWriter>();
+        services.AddSingleton<AccessDeniedThrottle>();
+        services.AddScoped<IAccessDeniedAudit, AccessDeniedAudit>();
+        services.AddScoped<IReadinessService, ReadinessService>();
         services.AddScoped<ILoginService, LoginService>();
         services.AddSingleton<IClassCodeGenerator, ClassCodeGenerator>();
         services.AddScoped<IClassService, ClassService>();

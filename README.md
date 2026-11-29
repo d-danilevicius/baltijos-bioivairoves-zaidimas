@@ -74,7 +74,7 @@ The registration page is at http://localhost:5173/register and the endpoint is P
 
 The login page is at http://localhost:5173/login and the endpoint is POST /api/auth/login.
 After login the user is taken to the profile page http://localhost:5173/profile, where "Atsijungti" calls POST /api/auth/logout.
-Session uses cookie authentication (HttpOnly, Secure, SameSite=Lax) with 30 minutes of inactivity.
+Session uses cookie authentication (HttpOnly, Secure, SameSite=Lax). A session ends after 15 minutes of inactivity and at the latest 2 hours after the login; the inactivity time is not exact (a gap of less than 10 minutes always keeps the session, a gap of more than 15 minutes always ends it, in between it depends on the last renewal of the cookie). A logout updates the security stamp of the user, so other copies of the cookie stop working at the next check (at most 5 minutes later).
 CSRF: POST requests that change data need the X-CSRF-TOKEN header; the token is returned by GET /api/auth/csrf (fetch it after login).
 
 Access control: GET /api/auth/me returns the current user { id, userName, email, role } when the session is valid and 401 otherwise; the frontend uses it to restore the session after a page refresh.
@@ -132,10 +132,24 @@ Other checks: `dotnet format backend/Project.slnx --verify-no-changes --exclude 
 | `Gbif:BaseUrl` | `appsettings.json` | GBIF API address (default https://api.gbif.org/v1/) |
 | `Gbif:TimeoutSeconds` | `appsettings.json` | GBIF request timeout (default 10); one limit for the searches and the Lithuanian names together |
 | `Gbif:PhotoHosts` | `appsettings.json` | Allowed hosts of observation photos (default `inaturalist-open-data.s3.amazonaws.com`) |
+| `Lockout:MaxFailedAttempts`, `Lockout:Minutes` | `appsettings.json` | Wrong passwords before the lock (default 5, range 1–100) and the lock time (default 15 minutes, 1–1440) |
+| `RateLimits:LoginPerMinute`, `RateLimits:JoinClassPerMinute`, `RateLimits:RegisterPerMinute` | `appsettings.json` | Requests per minute and client address (defaults 120, 60, 60; each 1–10000); more requests get `429` |
+| `Session:AbsoluteHours`, `Session:InactivityMinutes`, `Session:SecurityStampMinutes` | `appsettings.json` | Session limits (defaults 2 hours (1–24), 15 minutes (1–1440, not longer than the absolute time), 5 minutes (1–60, shorter than half of the inactivity time)) |
+| `ForwardedHeaders:KnownProxies`, `ForwardedHeaders:KnownNetworks` | `appsettings.json` or `ForwardedHeaders__KnownProxies__0` | Proxies (addresses) and networks (address with a prefix length, for example `172.18.0.0/16`) whose `X-Forwarded-For` and `X-Forwarded-Proto` are trusted; empty lists trust nothing |
+| `DataProtection:KeysPath` | environment variable `DataProtection__KeysPath` | Folder of the Data Protection keys; required in Production |
+| `AllowedHosts` | `appsettings.json` or `AllowedHosts` | Host names of the application (separated by `;`); in Production it must not be empty or contain `*` |
 | `POSTGRES_*` | `.env` | Local database container |
 | `API_URL` | environment, optional | Backend address for the frontend dev proxy |
 
 Secrets are never committed. `.env` and `appsettings.Development.json` are ignored by Git.
+
+A wrong value of a security setting stops the start in every environment. The Production environment does not start without a usable key folder (it is created and a test file is written and deleted) or with an unsafe `AllowedHosts`; the messages name the setting, not its value.
+
+### Health checks and response headers
+
+- `GET /api/health` – the application runs (`{"status":"ok"}`).
+- `GET /api/health/ready` – the database answers (`200 {"status":"ready"}` or `503 {"status":"unavailable"}`, without details). It is meant for the internal network; the restriction is made by the deployment, not by the application.
+- The responses of `/api` have `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`, `Content-Security-Policy: default-src 'none'; frame-ancestors 'none'` and `X-Frame-Options: DENY`. The headers of the web pages (CSP, HSTS, `Referrer-Policy: strict-origin-when-cross-origin` for the map tiles) are set by the deployment.
 
 ## Continuous integration
 

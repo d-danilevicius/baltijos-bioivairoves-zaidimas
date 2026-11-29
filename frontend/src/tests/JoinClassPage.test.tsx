@@ -11,6 +11,7 @@ import {
   joinedClass,
 } from '../helpers/joinClassMessage'
 import { hadSession, markSessionStarted } from '../helpers/sessionMarker'
+import { tooManyRequests } from '../helpers/tooManyRequestsMessage'
 import { serverError, sessionExpired } from '../helpers/stateMessage'
 import JoinClassPage from '../pages/JoinClassPage'
 
@@ -154,6 +155,16 @@ describe('JoinClassPage', () => {
 
     expect(await screen.findByText(new RegExp(`Login stub ${sessionExpired}`))).toBeInTheDocument()
     expect(hadSession()).toBe(false)
+  })
+
+  it('shows the too many requests text and keeps the entered code when the server returns 429', async () => {
+    vi.mocked(joinClass).mockResolvedValue({ status: 429 })
+    renderJoinClass()
+
+    await submitCode('AB12CD')
+
+    expect(await screen.findByText(tooManyRequests)).toBeInTheDocument()
+    expect(screen.getByLabelText('Klasės kodas')).toHaveValue('AB12CD')
   })
 
   it('disables the button while the request is being sent', async () => {

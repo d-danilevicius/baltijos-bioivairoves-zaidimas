@@ -11,6 +11,7 @@ import { registerUser } from '../api/authApi'
 import type { RegisterRequest } from '../types/auth'
 import { useNavigate } from 'react-router-dom'
 import { HttpStatus } from '../helpers/httpStatus'
+import { tooManyRequests } from '../helpers/tooManyRequestsMessage'
 
 export default function RegisterPage() {
   const [email, setEmail] = useState('')
@@ -53,7 +54,13 @@ export default function RegisterPage() {
       return
     }
 
-    // clear password on any failure
+    // too many requests: the entered values stay
+    if (res.status === HttpStatus.TooManyRequests) {
+      setTopError(tooManyRequests)
+      return
+    }
+
+    // clear password on any other failure
     setPassword('')
 
     // map server conflict

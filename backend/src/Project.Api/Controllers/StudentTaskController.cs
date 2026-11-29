@@ -27,7 +27,7 @@ public class StudentTaskController : ControllerBase
 
     [HttpGet]
     [ProducesResponseType(typeof(StudentTaskListResponse), StatusCodes.Status200OK)]
-    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status403Forbidden)]
     public async Task<IActionResult> GetMyTasks()
     {
@@ -38,7 +38,7 @@ public class StudentTaskController : ControllerBase
 
     [HttpGet("{id:guid}")]
     [ProducesResponseType(typeof(StudentTaskDetailsResponse), StatusCodes.Status200OK)]
-    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> GetMyTask(Guid id)
@@ -56,7 +56,7 @@ public class StudentTaskController : ControllerBase
     // FR-060: the two-stage help of a GBIF task; a teacher's task has none
     [HttpGet("{id:guid}/help")]
     [ProducesResponseType(typeof(HelpResponse), StatusCodes.Status200OK)]
-    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> GetMyTaskHelp(Guid id)

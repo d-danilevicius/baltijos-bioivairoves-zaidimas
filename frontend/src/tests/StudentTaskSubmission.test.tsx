@@ -220,6 +220,16 @@ describe('StudentTaskPage submission', () => {
 
     expect(await screen.findByText(new RegExp(`Login stub ${sessionExpired}`))).toBeInTheDocument()
   })
+
+  it('shows the session message „Sesija baigėsi. Prisijunkite iš naujo.“ after a 401', async () => {
+    markSessionStarted()
+    vi.mocked(getMyTask).mockResolvedValue({ status: 200, body: openTask })
+    vi.mocked(submitAnswer).mockResolvedValue({ status: HttpStatus.Unauthorized })
+    renderPage()
+    await fillAndSubmit()
+
+    expect(await screen.findByText('Login stub Sesija baigėsi. Prisijunkite iš naujo.')).toBeInTheDocument()
+  })
 })
 
 describe('StudentTaskPage leave dialog', () => {

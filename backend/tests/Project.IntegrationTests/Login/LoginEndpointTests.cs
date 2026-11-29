@@ -133,7 +133,7 @@ public class LoginEndpointTests : IClassFixture<LoginApiFixture>
     }
 
     [Fact]
-    public async Task SessionExpires_AfterTwentyNineMinutes_LogoutSucceeds()
+    public async Task SessionExpires_AfterFourteenMinutes_LogoutSucceeds()
     {
         var email = LoginTestHelper.Unique("e") + "@example.com";
         var userName = LoginTestHelper.Unique("u");
@@ -146,14 +146,14 @@ public class LoginEndpointTests : IClassFixture<LoginApiFixture>
 
         var token = await _helper.GetCsrfTokenAsync();
 
-        // Advance time by 29 minutes - still valid
-        _fixture.TestTimeProvider.Advance(TimeSpan.FromMinutes(29));
+        // Advance time by 14 minutes - still valid
+        _fixture.TestTimeProvider.Advance(TimeSpan.FromMinutes(14));
         var logoutOk = await _helper.LogoutWithTokenAsync(token);
         Assert.Equal(HttpStatusCode.NoContent, logoutOk.StatusCode);
     }
 
     [Fact]
-    public async Task SessionExpires_AfterThirtyOneMinutes_LogoutIsRejected()
+    public async Task SessionExpires_AfterSixteenMinutes_LogoutIsRejected()
     {
         var email = LoginTestHelper.Unique("e") + "@example.com";
         var userName = LoginTestHelper.Unique("u");
@@ -166,8 +166,8 @@ public class LoginEndpointTests : IClassFixture<LoginApiFixture>
 
         var token = await _helper.GetCsrfTokenAsync();
 
-        // Advance to 31 minutes - expired
-        _fixture.TestTimeProvider.Advance(TimeSpan.FromMinutes(31));
+        // Advance to 16 minutes - expired
+        _fixture.TestTimeProvider.Advance(TimeSpan.FromMinutes(16));
         var logoutExpired = await _helper.LogoutWithTokenAsync(token);
         Assert.Equal(HttpStatusCode.Unauthorized, logoutExpired.StatusCode);
     }

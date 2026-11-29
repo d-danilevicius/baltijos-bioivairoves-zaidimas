@@ -9,10 +9,13 @@ import { loginUser } from '../api/authApi'
 import {
   accountBlocked,
   emailRequired,
+  emailTooLong,
   invalidCredentials,
   loginFailedLater,
   passwordRequired,
+  passwordTooLong,
 } from '../helpers/loginMessage'
+import { tooManyRequests } from '../helpers/tooManyRequestsMessage'
 import { type LoginFieldErrors, validateLogin } from '../helpers/validateLogin'
 import { markSessionStarted } from '../helpers/sessionMarker'
 import { getStartingScreen } from '../helpers/startingScreen'
@@ -24,6 +27,7 @@ export default function LoginPage() {
   const [fieldErrors, setFieldErrors] = useState<LoginFieldErrors>({})
   const [topError, setTopError] = useState<string | undefined>(undefined)
   const [loading, setLoading] = useState(false)
+  const [stateMessageHidden, setStateMessageHidden] = useState(false)
   const navigate = useNavigate()
   const loc = useLocation()
   const state = (loc.state as { message?: string } | null) ?? {}
@@ -31,6 +35,7 @@ export default function LoginPage() {
   async function onSubmit(e: FormEvent) {
     e.preventDefault()
     setTopError(undefined)
+    setStateMessageHidden(true)
 
     const clientErrors = validateLogin(email, password)
     if (Object.keys(clientErrors).length > 0) {
@@ -62,11 +67,18 @@ export default function LoginPage() {
       return
     }
 
+    if (res.status === HttpStatus.TooManyRequests) {
+      setTopError(tooManyRequests)
+      return
+    }
+
     if (res.status === HttpStatus.BadRequest) {
       const errors = res.body.errors ?? {}
       const mapped: Record<string, string> = {}
       if (errors.email?.includes('Required')) mapped.email = emailRequired
       if (errors.password?.includes('Required')) mapped.password = passwordRequired
+      if (errors.email?.includes('TooLong')) mapped.email = emailTooLong
+      if (errors.password?.includes('TooLong')) mapped.password = passwordTooLong
       setFieldErrors(mapped)
       return
     }
@@ -78,7 +90,7 @@ export default function LoginPage() {
     <PageLayout links={visitorLinks}>
       <Card title="Prisijungimas">
         <form onSubmit={onSubmit}>
-          {state.message && (
+          {state.message && !stateMessageHidden && (
             <div role="status" className="mb-4 text-brand">
               {state.message}
             </div>

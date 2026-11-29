@@ -4,8 +4,11 @@ using System.Security.Claims;
 using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
+using Project.Api.Authorization;
 using Project.Api.DTOs.Requests;
 using Project.Api.DTOs.Responses;
+using Project.Api.Security;
 using Project.Api.Services;
 
 namespace Project.Api.Controllers;
@@ -28,9 +31,11 @@ public class AuthController : ControllerBase
     [HttpPost("register")]
     [AllowAnonymous]
     [IgnoreAntiforgeryToken]
+    [EnableRateLimiting(RateLimitPolicyName.Register)]
     [ProducesResponseType(typeof(RegisteredUserResponse), StatusCodes.Status201Created)]
     [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status409Conflict)]
+    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status429TooManyRequests)]
     public async Task<IActionResult> Register([FromBody] RegisterRequest request)
     {
         var result = await _registrationService.RegisterAsync(request);
@@ -63,10 +68,12 @@ public class AuthController : ControllerBase
     [HttpPost("login")]
     [AllowAnonymous]
     [IgnoreAntiforgeryToken]
+    [EnableRateLimiting(RateLimitPolicyName.Login)]
     [ProducesResponseType(typeof(LoggedInUserResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status429TooManyRequests)]
     public async Task<IActionResult> Login([FromBody] LoginRequest request)
     {
         var result = await _loginService.LoginAsync(request, HttpContext.RequestAborted);
@@ -76,14 +83,14 @@ public class AuthController : ControllerBase
     [HttpPost("logout")]
     [Authorize]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
-    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
     public async Task<IActionResult> Logout()
     {
         var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
         if (string.IsNullOrWhiteSpace(userId))
         {
-            return Unauthorized();
+            return Unauthorized(UnauthenticatedResponse.Details());
         }
 
         await _loginService.LogoutAsync(userId, HttpContext.RequestAborted);
@@ -93,7 +100,7 @@ public class AuthController : ControllerBase
     [HttpGet("me")]
     [Authorize]
     [ProducesResponseType(typeof(CurrentUserResponse), StatusCodes.Status200OK)]
-    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status401Unauthorized)]
     public IActionResult Me()
     {
         var id = User.FindFirstValue(ClaimTypes.NameIdentifier);
@@ -103,7 +110,7 @@ public class AuthController : ControllerBase
 
         if (string.IsNullOrEmpty(id) || string.IsNullOrEmpty(userName) || string.IsNullOrEmpty(email) || string.IsNullOrEmpty(role))
         {
-            return Unauthorized();
+            return Unauthorized(UnauthenticatedResponse.Details());
         }
 
         var response = new CurrentUserResponse

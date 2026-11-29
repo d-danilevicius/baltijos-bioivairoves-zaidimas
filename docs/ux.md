@@ -270,11 +270,15 @@ Do not define only what a form looks like; define how it behaves.
 
 - **On failure:** the user stays on the login page, and the password field is cleared.
 
-- **Incorrect credentials:** „Neteisingas el. paštas arba slaptažodis.“ (Incorrect email or password.) The message does not say which of them is incorrect (FR-006).
+- **Incorrect credentials:** „Neteisingas el. paštas ar slaptažodis arba paskyra laikinai užrakinta. Bandykite vėliau.“ (Incorrect e-mail or password, or the account is temporarily locked. Try later.) The message does not say which of them is incorrect and does not say whether the account is locked (FR-006).
+
+- **Too many requests:** „Per daug užklausų. Bandykite po minutės.“ (Too many requests. Try again in a minute.) The same text is shown on the registration (E01) and class join (E05) screens; the entered values stay (on the login screen the password is cleared).
+
+- **Too long values:** „El. paštas negali būti ilgesnis nei 254 simboliai.“ (The e-mail must not be longer than 254 characters.), „Slaptažodis negali būti ilgesnis nei 128 simboliai.“ (The password must not be longer than 128 characters.)
 
 - **Account blocked:** „Paskyra užblokuota. Kreipkitės į administratorių.“ (The account is blocked. Contact the administrator.) (FR-007)
 
-- **User was inactive for 30 minutes:** „Sesija baigėsi dėl neveiklumo. Prisijunkite iš naujo.“ (The session ended due to inactivity. Log in again.) (NFR-004)
+- **The session ended (15 minutes of inactivity or 2 hours after the login):** „Sesija baigėsi. Prisijunkite iš naujo.“ (The session ended. Log in again.) (NFR-004)
 
 **5.3. Joining a class**
 
@@ -452,7 +456,7 @@ A screen is not complete if only the successful state has been designed.
 
 - **Normal:** an empty form.
 
-- **Validation error:** „Įveskite el. pašto adresą.“ (Enter an email address.), „Įveskite slaptažodį.“ (Enter a password.), „Neteisingas el. paštas arba slaptažodis.“ (Incorrect email or password.), „Paskyra užblokuota. Kreipkitės į administratorių.“ (The account is blocked. Contact the administrator.)
+- **Validation error:** „Įveskite el. pašto adresą.“ (Enter an email address.), „Įveskite slaptažodį.“ (Enter a password.), „Neteisingas el. paštas ar slaptažodis arba paskyra laikinai užrakinta. Bandykite vėliau.“ (Incorrect e-mail or password, or the account is temporarily locked. Try later.), „Paskyra užblokuota. Kreipkitės į administratorių.“ (The account is blocked. Contact the administrator.)
 
 - **Server error:** „Nepavyko prisijungti. Bandykite vėliau.“ (Login failed. Try again later.)
 

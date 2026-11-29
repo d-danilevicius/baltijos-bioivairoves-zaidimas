@@ -10,6 +10,7 @@ export type JoinClassResult =
   | { status: typeof HttpStatus.BadRequest; body: ProblemDetailsWithErrors }
   | { status: typeof HttpStatus.Unauthorized }
   | { status: typeof HttpStatus.Conflict; body: ClassChangeConfirmation }
+  | { status: typeof HttpStatus.TooManyRequests }
   | Failure
 
 export async function joinClass(code: string, confirmChange: boolean): Promise<JoinClassResult> {
@@ -31,6 +32,9 @@ export async function joinClass(code: string, confirmChange: boolean): Promise<J
     }
     if (res.status === HttpStatus.Unauthorized) {
       return { status: HttpStatus.Unauthorized }
+    }
+    if (res.status === HttpStatus.TooManyRequests) {
+      return { status: HttpStatus.TooManyRequests }
     }
     return { status: 'server', message: 'Server error' }
   } catch (e) {

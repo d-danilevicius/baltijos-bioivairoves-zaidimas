@@ -20,6 +20,7 @@ import {
 } from '../helpers/joinClassMessage'
 import { studentLinks } from '../helpers/navigationLink'
 import { serverError } from '../helpers/stateMessage'
+import { tooManyRequests } from '../helpers/tooManyRequestsMessage'
 import { normalizeClassCode, validateClassCode } from '../helpers/validateClassCode'
 import type { ClassChangeConfirmation } from '../types/classMembership'
 
@@ -47,6 +48,8 @@ export default function JoinClassPage() {
       setConfirmation(res.body)
     } else if (res.status === HttpStatus.Unauthorized) {
       setExpired(true)
+    } else if (res.status === HttpStatus.TooManyRequests) {
+      setTopError(tooManyRequests)
     } else if (res.status === HttpStatus.BadRequest) {
       const error = getCodeError(res.body.errors?.code ?? [])
       if (error) setCodeError(error)

@@ -94,7 +94,7 @@ public class LoginAuditOrderTests
 
         public List<string> Events { get; set; } = new();
 
-        public override Task SignInAsync(ApplicationUser user, bool isPersistent, string? authenticationMethod = null)
+        public override Task SignInAsync(ApplicationUser user, Microsoft.AspNetCore.Authentication.AuthenticationProperties authenticationProperties, string? authenticationMethod = null)
         {
             Events.Add("SignIn");
             return Task.CompletedTask;

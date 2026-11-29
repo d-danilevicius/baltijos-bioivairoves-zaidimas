@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using Project.Api.Data;
 using Project.Api.Integrations.Gbif;
 using Project.Api.Middleware;
+using Project.Api.Security;
 using Project.Api.Services;
 using Scalar.AspNetCore;
 
@@ -26,6 +27,9 @@ builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 builder.Services.AddProjectIdentity(builder.Configuration);
 builder.Services.AddApplicationServices();
 builder.Services.AddGbifClient(builder.Configuration);
+builder.Services.AddRequestLimits();
+builder.Services.AddProxyHeaders();
+builder.Services.AddProjectDataProtection();
 
 // Antiforgery configuration
 builder.Services.AddCsrfProtection();
@@ -40,6 +44,10 @@ builder.Services.AddCors(options =>
 
 var app = builder.Build();
 
+// The final configuration (also the one of the tests) is known only here
+ProductionConfigurationCheck.Validate(app.Configuration, app.Environment);
+
+app.UseProxyHeaders();
 app.UseExceptionHandler();
 if (!app.Environment.IsDevelopment())
 {
@@ -47,7 +55,9 @@ if (!app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+app.UseApiSecurityHeaders();
 app.UseCors();
+app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();

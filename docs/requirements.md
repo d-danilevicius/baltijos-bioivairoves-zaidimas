@@ -238,7 +238,7 @@ User interface texts are in Lithuanian (NFR-011). Where a requirement quotes an 
 
 - **FR-005:** The system MUST allow a registered user to log in by providing a correct email address and password.
 
-- **FR-006:** The system MUST reject a login with incorrect credentials and show a general error message that does not indicate which field is incorrect.
+- **FR-006:** The system MUST reject a login with incorrect credentials and show a general error message that does not indicate which field is incorrect. The same message is shown when the account is temporarily locked after repeated wrong passwords: „Neteisingas el. paštas ar slaptažodis arba paskyra laikinai užrakinta. Bandykite vėliau.“ (Incorrect e-mail or password, or the account is temporarily locked. Try later.)
 
 - **FR-007:** The system MUST prevent a blocked user from logging in and show a message about the block.
 
@@ -382,7 +382,7 @@ Consider security, usability, performance, maintainability, accessibility, relia
 
 - **NFR-003:** The system MUST check the user’s role on the server before every protected action and, if the user has no permission, return the error “Prieiga uždrausta” (Access denied).
 
-- **NFR-004:** The system MUST automatically log a user out after 30 minutes of inactivity.
+- **NFR-004:** The system MUST automatically log a user out after 15 minutes of inactivity and 2 hours after the login at the latest. The inactivity time is not exact: with the standard sliding renewal of the cookie a gap of less than 10 minutes between requests always keeps the session, a gap of more than 15 minutes always ends it, and a gap from 10 to 15 minutes depends on the last renewal of the cookie.
 
 **Privacy**
 

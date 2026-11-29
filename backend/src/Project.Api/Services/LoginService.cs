@@ -7,6 +7,7 @@ using Microsoft.Extensions.Logging;
 using Project.Api.DTOs.Requests;
 using Project.Api.DTOs.Responses;
 using Project.Api.Entities;
+using Project.Api.Security;
 
 namespace Project.Api.Services;
 
@@ -50,7 +51,15 @@ public class LoginService : ILoginService
             return LoginResult.InvalidCredentials();
         }
 
-        var check = await _signInManager.CheckPasswordSignInAsync(user, password, lockoutOnFailure: false);
+        // FR-001: five wrong passwords lock the account (Identity lockout); the answer stays the same as for a wrong password
+        var check = await _signInManager.CheckPasswordSignInAsync(user, password, lockoutOnFailure: true);
+        if (check.IsLockedOut)
+        {
+            await _actionLogWriter.WriteAsync(user.Id, ActionName.Login.LockedOut, occurred, cancellationToken);
+            _logger.LogInformation("Login rejected for locked out user {UserId}", user.Id);
+            return LoginResult.InvalidCredentials();
+        }
+
         if (!check.Succeeded)
         {
             await _actionLogWriter.WriteAsync(user.Id, ActionName.Login.Failed, occurred, cancellationToken);
@@ -68,7 +77,7 @@ public class LoginService : ILoginService
 
         // NFR-023: the audit entry is written before the cookie is issued, so a login is never granted without a record.
         await _actionLogWriter.WriteAsync(user.Id, ActionName.Login.Success, occurred, cancellationToken);
-        await _signInManager.SignInAsync(user, isPersistent: false);
+        await _signInManager.SignInAsync(user, SessionStartProperty.Create(_timeProvider.GetUtcNow()));
 
         var roles = await _userManager.GetRolesAsync(user);
         var role = roles.FirstOrDefault() ?? string.Empty;
@@ -86,9 +95,40 @@ public class LoginService : ILoginService
 
     public async Task LogoutAsync(string userId, CancellationToken cancellationToken)
     {
+        await UpdateSecurityStampAsync(userId);
         await _signInManager.SignOutAsync();
         var occurred = _timeProvider.GetUtcNow().UtcDateTime;
         await _actionLogWriter.WriteAsync(userId, ActionName.Logout, occurred, cancellationToken);
         _logger.LogInformation("Logout for user {UserId}", userId ?? "<null>");
+    }
+
+    // FR-010: a new security stamp ends the other copies of the cookie at their next check.
+    // A failure is logged without secrets; the browser is still signed out. A cancellation is not swallowed.
+    private async Task UpdateSecurityStampAsync(string userId)
+    {
+        if (string.IsNullOrEmpty(userId))
+        {
+            return;
+        }
+
+        try
+        {
+            var user = await _userManager.FindByIdAsync(userId);
+            if (user == null)
+            {
+                return;
+            }
+
+            var result = await _userManager.UpdateSecurityStampAsync(user);
+            if (!result.Succeeded)
+            {
+                var codes = string.Join(",", result.Errors.Select(error => error.Code));
+                _logger.LogWarning("Security stamp update failed for user {UserId}: {ErrorCodes}", userId, codes);
+            }
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            _logger.LogWarning("Security stamp update failed for user {UserId}: {ExceptionType}", userId, exception.GetType().Name);
+        }
     }
 }

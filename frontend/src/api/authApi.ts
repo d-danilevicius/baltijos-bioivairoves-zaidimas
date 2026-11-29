@@ -13,6 +13,7 @@ export type RegisterResult =
   | { status: typeof HttpStatus.Created; body: RegisterResponse201 }
   | { status: typeof HttpStatus.BadRequest; body: ProblemDetailsWithErrors }
   | { status: typeof HttpStatus.Conflict; body: ProblemDetailsWithErrors }
+  | { status: typeof HttpStatus.TooManyRequests }
   | { status: 'network' | 'server'; message: string }
 
 export type LoginResult =
@@ -20,6 +21,7 @@ export type LoginResult =
   | { status: typeof HttpStatus.BadRequest; body: ProblemDetailsWithErrors }
   | { status: typeof HttpStatus.Unauthorized; body: ProblemDetailsWithErrors }
   | { status: typeof HttpStatus.Forbidden; body: ProblemDetailsWithErrors }
+  | { status: typeof HttpStatus.TooManyRequests }
   | { status: 'network' | 'server'; message: string }
 
 export type LogoutResult =
@@ -48,6 +50,10 @@ export async function registerUser(req: RegisterRequest): Promise<RegisterResult
     if (res.status === HttpStatus.BadRequest || res.status === HttpStatus.Conflict) {
       const body = (await res.json()) as ProblemDetailsWithErrors
       return { status: res.status, body }
+    }
+
+    if (res.status === HttpStatus.TooManyRequests) {
+      return { status: HttpStatus.TooManyRequests }
     }
 
     return { status: 'server', message: 'Server error' }
@@ -96,6 +102,10 @@ export async function loginUser(req: LoginRequest): Promise<LoginResult> {
     ) {
       const body = (await res.json()) as ProblemDetailsWithErrors
       return { status: res.status, body }
+    }
+
+    if (res.status === HttpStatus.TooManyRequests) {
+      return { status: HttpStatus.TooManyRequests }
     }
 
     return { status: 'server', message: 'Server error' }
