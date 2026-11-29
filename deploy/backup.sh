@@ -36,7 +36,7 @@ mkdir -p "$target_dir"
 
 # 0. The remote must be an rclone crypt remote (name:path); a plain remote would receive the dump unencrypted.
 remote_name="${BACKUP_REMOTE%%:*}"
-if [ "$remote_name" = "$BACKUP_REMOTE" ] || ! rclone listremotes --long | grep -Eq "^${remote_name}: +crypt\$"; then
+if [ "$remote_name" = "$BACKUP_REMOTE" ] || ! rclone listremotes --long | awk -v name="${remote_name}:" '$1 == name && $2 == "crypt" { found = 1 } END { exit !found }'; then
   fail "BACKUP_REMOTE is not an rclone crypt remote"
 fi
 
