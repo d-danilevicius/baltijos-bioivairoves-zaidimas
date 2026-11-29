@@ -20,7 +20,7 @@ The frontend and the API use one domain, so CORS is not needed (`Cors:AllowedOri
 Networks:
 
 - `backend` is `internal`: `db`, `migrate` and `api`. PostgreSQL has no access to the internet and cannot be reached from outside.
-- `edge`: `web` (fixed address `CADDY_IP`) and `api`. The API trusts only this address as the proxy (`ForwardedHeaders__KnownProxies__0`), so a forged `X-Forwarded-*` header from the internet is not used. `EDGE_SUBNET` is a `/29` network, so no other container can share it.
+- `edge`: `web` (fixed address `CADDY_IP`) and `api`. The API trusts only this address as the proxy (`ForwardedHeaders__KnownProxies__0`), so a forged `X-Forwarded-*` header from the internet is not used. `EDGE_SUBNET` is a `/29` network, so no other container can share it. The addresses that Docker gives automatically come only from `EDGE_IP_RANGE` (a `/30` inside the subnet), so the API can never take the address of Caddy.
 
 Volumes (they stay when the containers are recreated):
 
@@ -87,7 +87,7 @@ nano deploy/.env
 | Name | Meaning |
 |---|---|
 | `DOMAIN` | public domain, without `https://` |
-| `EDGE_SUBNET`, `CADDY_IP` | `/29` network of `web` and `api`, and a free address in it for Caddy |
+| `EDGE_SUBNET`, `CADDY_IP`, `EDGE_IP_RANGE` | `/29` network of `web` and `api`, a free address in it for Caddy, and a `/30` range of the same network for the automatic addresses (it must not contain `CADDY_IP`; for `172.28.0.0/29` use `172.28.0.2` and `172.28.0.4/30`) |
 | `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD` | database; use letters and digits only in the password (it is part of the connection string) |
 | `PHOTO_HOST` | host of the GBIF photos; used by the API (`Gbif:PhotoHosts`) and by the Content Security Policy |
 | `APP_VERSION` | version of the images; `update.sh` sets it from the Git commit |

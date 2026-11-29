@@ -108,7 +108,9 @@ networks:
   backend:
     internal: true
   # Only web and api: Caddy has a fixed address that the API trusts.
+  # ip_range: the addresses that Docker gives automatically (api) never include CADDY_IP.
   edge:
     ipam:
       config:
         - subnet: ${EDGE_SUBNET:?Set EDGE_SUBNET}
+          ip_range: ${EDGE_IP_RANGE:?Set EDGE_IP_RANGE}
