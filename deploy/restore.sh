@@ -35,7 +35,7 @@ psql_in() { $compose exec -T db psql -U "$POSTGRES_USER" -d "$1" -v ON_ERROR_STO
 
 exists="$(psql_in postgres "SELECT 1 FROM pg_database WHERE datname = '$name'")"
 tables=0
-[ -z "$exists" ] || tables="$(psql_in "$name" "SELECT count(*) FROM information_schema.tables WHERE table_schema = 'public'")"
+[ -z "$exists" ] || tables="$(psql_in "$name" "SELECT count(*) FROM information_schema.tables WHERE table_schema NOT IN ('pg_catalog', 'information_schema')")"
 # The production name needs the same safeguards also when that database does not exist (for example after it was dropped).
 if [ "$tables" != "0" ] || [ "$name" = "$POSTGRES_DB" ]; then
   [ "$replace" = "--replace" ] || { echo "Database '$name' is not empty or is the production database. Use another name, or --replace." >&2; exit 1; }

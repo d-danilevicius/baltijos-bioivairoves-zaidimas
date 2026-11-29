@@ -109,8 +109,10 @@ for id in $($compose ps -a -q 2>/dev/null); do
   state="$(docker inspect --format '{{.State.Status}} {{.State.ExitCode}} {{if .State.Health}}{{.State.Health.Status}}{{end}}' "$id")"
   if [ "$name" = "migrate" ]; then
     check "migrate finished successfully" "migrate state: $state" equals "$state" "exited 0 "
+  elif [ "$name" = "web" ]; then
+    check "web is running (it has no health check)" "web state: $state" equals "$state" "running 0 "
   else
-    check "$name is running and healthy" "$name state: $state" grep -Eq '^running 0 (healthy)?$' <<<"$state"
+    check "$name is running and healthy" "$name state: $state" grep -Eq '^running 0 healthy$' <<<"$state"
   fi
   logging="$(docker inspect --format '{{.HostConfig.LogConfig.Config}}' "$id")"
   if grep -q 'max-size' <<<"$logging" && grep -q 'max-file' <<<"$logging"; then pass "$name has log rotation"; else fail "$name has no log rotation"; fi

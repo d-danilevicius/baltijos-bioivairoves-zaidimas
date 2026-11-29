@@ -164,7 +164,7 @@ sx deploy/update.sh
 5. Stops the `api` container.
 6. Makes a backup (`deploy/backup.sh pre-migration`). When the backup cannot be made, the migration does not run and the API stays stopped.
 7. Runs the migrations (`dc run --rm migrate`). When they fail, the new API is not started and the API stays stopped.
-8. Writes the new `APP_VERSION` into `deploy/.env` as soon as the migrations succeeded, so that the file always matches the migrated database and every later `dc` command (for example `dc up -d`) uses the deployed images and does not return to the previous version, also when the new API does not become healthy.
+8. Writes the new `APP_VERSION` into `deploy/.env` as soon as the migrations succeeded, so that the file always matches the migrated database and every later `dc` command (for example `dc up -d api web`) uses the deployed images and does not return to the previous version, also when the new API does not become healthy.
 9. Starts `api` and `web` and waits until the API is healthy.
 10. Runs `deploy/check-deployment.sh`.
 
@@ -331,5 +331,5 @@ These checks need the real HTTPS server and the real proxy. They are carried out
 | The API rejects every request | `DOMAIN` in `deploy/.env` must be the same as the address in the browser (`AllowedHosts`) |
 | `migrate` fails | read the output printed by the failed `update.sh` or `dc run --rm migrate` (the container is removed after the run); check `POSTGRES_*` in `deploy/.env` and that `db` is healthy |
 | The disk is full | `sudo docker system df`; remove old images (`sudo docker image prune`); the logs are rotated (3 files of 10 MB for each container) |
-| The site is down after a server restart | `systemctl status docker`; `dc ps`; `dc up -d` |
+| The site is down after a server restart | `systemctl status docker`; `dc ps`; `dc up -d api web` |
 | Users must log in again after the database was restored without the key volume | expected: the keys are in the separate volume, the sessions end, no data is lost |
