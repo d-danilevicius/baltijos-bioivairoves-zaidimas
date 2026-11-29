@@ -25,7 +25,7 @@ public class ClassMembershipController : ControllerBase
     [EnableRateLimiting(RateLimitPolicyNames.JoinClass)]
     [ProducesResponseType(typeof(JoinClassResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
-    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status403Forbidden)]
     [ProducesResponseType(typeof(ClassChangeConfirmationResponse), StatusCodes.Status409Conflict)]
     [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status429TooManyRequests)]
