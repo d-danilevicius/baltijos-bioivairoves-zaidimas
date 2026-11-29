@@ -1,0 +1,36 @@
+# Build context of the deployment images (deploy/api/Dockerfile, deploy/web/Dockerfile)
+.git
+.github
+.specify
+.vs
+.vscode
+.idea
+
+# Build results and dependencies
+**/bin
+**/obj
+**/node_modules
+**/dist
+**/coverage
+**/TestResults
+**/*.log
+
+# Secrets and local settings
+.env
+.env.*
+**/.env
+**/.env.*
+**/appsettings.Development.json
+**/appsettings.Local.json
+**/secrets.json
+**/*.pfx
+
+# Not needed in the images
+specs
+docs
+tests
+backend/tests
+start-dev.bat
+docker-compose.yml
+README.md
+AGENTS.md
