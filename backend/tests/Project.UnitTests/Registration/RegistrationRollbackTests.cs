@@ -67,7 +67,8 @@ public class RegistrationRollbackTests
     private static RegistrationService CreateService(IServiceScope scope, UserManager<ApplicationUser> userManager)
     {
         var logger = scope.ServiceProvider.GetRequiredService<ILogger<RegistrationService>>();
-        return new RegistrationService(userManager, logger);
+        var gate = scope.ServiceProvider.GetRequiredService<RegistrationGate>();
+        return new RegistrationService(userManager, gate, logger);
     }
 
     private class FailingUserManager : UserManager<ApplicationUser>

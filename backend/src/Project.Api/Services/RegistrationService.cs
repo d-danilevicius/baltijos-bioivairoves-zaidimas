@@ -12,16 +12,25 @@ namespace Project.Api.Services;
 public class RegistrationService : IRegistrationService
 {
     private readonly UserManager<ApplicationUser> _userManager;
+    private readonly RegistrationGate _gate;
     private readonly ILogger<RegistrationService> _logger;
 
-    public RegistrationService(UserManager<ApplicationUser> userManager, ILogger<RegistrationService> logger)
+    public RegistrationService(UserManager<ApplicationUser> userManager, RegistrationGate gate, ILogger<RegistrationService> logger)
     {
         _userManager = userManager;
+        _gate = gate;
         _logger = logger;
     }
 
     public async Task<RegistrationResult> RegisterAsync(RegisterRequest request)
     {
+        // The invitation code and the adult confirmation are checked before anything else is read
+        var gateErrors = _gate.Check(request);
+        if (gateErrors != null)
+        {
+            return RegistrationResult.Invalid(gateErrors);
+        }
+
         // Guard: allowed roles only
         if (request.Role != RoleName.Student && request.Role != RoleName.Teacher)
         {

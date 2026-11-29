@@ -48,7 +48,8 @@ public class RegistrationRaceTests
 
         var userManager = new RacingUserManager(scope.ServiceProvider);
         var logger = scope.ServiceProvider.GetRequiredService<ILogger<RegistrationService>>();
-        var service = new RegistrationService(userManager, logger);
+        var gate = scope.ServiceProvider.GetRequiredService<RegistrationGate>();
+        var service = new RegistrationService(userManager, gate, logger);
 
         var request = new RegisterRequest
         {

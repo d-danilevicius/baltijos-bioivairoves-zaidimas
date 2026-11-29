@@ -20,4 +20,10 @@ public class RegisterRequest
     [Required(ErrorMessage = "Required")]
     [RegularExpression("^(Student|Teacher)$", ErrorMessage = "NotAllowed")]
     public string Role { get; set; } = string.Empty;
+
+    // Checked by the registration gate, not by the model validation; the server decides
+    [StringLength(100, ErrorMessage = "TooLong")]
+    public string? InviteCode { get; set; }
+
+    public bool AdultConfirmed { get; set; }
 }
