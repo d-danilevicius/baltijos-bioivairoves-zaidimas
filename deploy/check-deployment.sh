@@ -81,6 +81,26 @@ for name in X-Content-Type-Options Referrer-Policy Content-Security-Policy X-Fra
 done
 check "/api has one Strict-Transport-Security" "/api does not have exactly one Strict-Transport-Security" equals "$(header_count "$api_headers" Strict-Transport-Security)" 1
 
+# 7b. BETA: no indexing, the public about page and the notices file (user story 7)
+for name in web:"$page_headers" api:"$api_headers"; do
+  robots="$(printf '%s\n' "${name#*:}" | grep -i '^x-robots-tag:' | tr -d ' ' | tr 'A-Z' 'a-z')"
+  check "${name%%:*} has X-Robots-Tag noindex, nofollow once" "${name%%:*} does not have exactly one X-Robots-Tag: noindex, nofollow" equals "$robots" "x-robots-tag:noindex,nofollow"
+done
+
+if [ "$(status_of "$base_url/about")" = "200" ] && body_of "$base_url/about" | grep -q 'id="root"'; then
+  pass "/about returns the application page"
+else
+  fail "/about does not return the application page"
+fi
+
+# A missing file would return the application page, so the type and the content are checked
+notices_type="$(headers_of "$base_url/THIRD_PARTY_NOTICES.txt" | grep -i '^content-type:')"
+if [ "$(status_of "$base_url/THIRD_PARTY_NOTICES.txt")" = "200" ] && grep -qi 'text/plain' <<<"$notices_type" && body_of "$base_url/THIRD_PARTY_NOTICES.txt" | grep -q 'Leaflet'; then
+  pass "/THIRD_PARTY_NOTICES.txt is plain text and names Leaflet"
+else
+  fail "/THIRD_PARTY_NOTICES.txt is missing, is not plain text or does not name Leaflet"
+fi
+
 # 8. A foreign origin gets no CORS permission
 cors="$(headers_of -H 'Origin: https://evil.example' "$base_url/api/health" | grep -ic '^access-control-allow-origin:')"
 check "a foreign Origin gets no CORS header" "a foreign Origin gets a CORS header" equals "$cors" 0
