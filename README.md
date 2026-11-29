@@ -171,4 +171,6 @@ deploy/restore.sh <dump-file> <database-name>      # restore into a separate dat
 deploy/check-deployment.sh https://<domain>        # check after a deployment
 ```
 
+On the server Docker runs with `sudo` (the `deploy` user is not in the `docker` group), so the commands above are run through the function `sx` (`sudo` with the `rclone` configuration path and the Git setting): `sx deploy/update.sh`, `sx deploy/backup.sh daily`. The function is defined in [docs/deployment.md](docs/deployment.md) (section "Running the scripts (sudo)").
+
 Server preparation, the first deployment, the update, the rollback, the backups, the restore test and the security checks are described in [docs/deployment.md](docs/deployment.md).

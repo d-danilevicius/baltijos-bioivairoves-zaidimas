@@ -30,7 +30,7 @@ Volumes (they stay when the containers are recreated):
 | `api-keys` | ASP.NET Core Data Protection keys (`/keys`, owner `app`, mode 700) |
 | `caddy-data` | Caddy certificates |
 
-After a server restart Docker starts the containers by itself (`restart: unless-stopped` for `db`, `api` and `web`). The order is: PostgreSQL healthy, then the migration step (run by the procedures below), then the API. The Docker logs of every container are rotated (`json-file`, 10 MB, 3 files).
+After a server restart Docker starts the containers by itself (`restart: unless-stopped` for `db`, `api` and `web`). The order is: PostgreSQL healthy, then the migration step, then the API. Compose itself guarantees only `db` → `api`; the migration step is run before the API by the procedures below (first deployment and `update.sh`), so always name the services in `up -d`. The Docker logs of every container are rotated (`json-file`, 10 MB, 3 files).
 
 ## 2. Files
 
@@ -47,7 +47,7 @@ After a server restart Docker starts the containers by itself (`restart: unless-
 | `deploy/update.sh` | update of a running application (see "Update") |
 | `deploy/check-deployment.sh` | check after a deployment (see "Deployment check") |
 
-All commands below are run from the repository root by the normal user (not root). To shorten them:
+All commands below are run from the repository root by the normal user (not root). Docker commands use `sudo`. To shorten them:
 
 ```bash
 alias dc='sudo docker compose --env-file deploy/.env -f deploy/docker-compose.yml'
@@ -65,11 +65,11 @@ Complete the checklist once on a clean server and write the date in the last col
 
 | # | Step | How to do and check it | Date |
 |---|---|---|---|
-| 1 | Create a normal user and add it to the `docker` group (after step 5) | `adduser deploy`, `usermod -aG docker deploy`. A member of `docker` can control the server, so keep this account protected. | |
+| 1 | Create a normal user with `sudo` rights; do not add it to the `docker` group | `adduser deploy`, `usermod -aG sudo deploy`. A member of `docker` has the rights of root, so Docker commands run with `sudo` instead. | |
 | 2 | SSH keys only | Copy the public key (`ssh-copy-id deploy@<server>`) and check that the login works. In `/etc/ssh/sshd_config.d/10-hardening.conf` set `PasswordAuthentication no`, `PermitRootLogin no`, then `systemctl reload ssh`. Keep the first session open and test the login in a second one before closing it. | |
 | 3 | Firewall allows only SSH, 80 and 443 | `ufw default deny incoming`, `ufw allow OpenSSH`, `ufw allow 80/tcp`, `ufw allow 443/tcp`, `ufw enable`, `ufw status`. Note: a port published by Docker bypasses `ufw`, so the Compose file publishes only 80 and 443 of `web`. | |
 | 4 | Automatic security updates | `apt install unattended-upgrades`, `dpkg-reconfigure -plow unattended-upgrades`, check `systemctl status unattended-upgrades`. | |
-| 5 | Docker Engine with the Compose plugin | Install from the official Docker apt repository (https://docs.docker.com/engine/install/ubuntu/); check `docker compose version` as the normal user; `systemctl is-enabled docker` must show `enabled`. | |
+| 5 | Docker Engine with the Compose plugin | Install from the official Docker apt repository (https://docs.docker.com/engine/install/ubuntu/); check `sudo docker compose version`; `systemctl is-enabled docker` must show `enabled`. | |
 | 6 | Other tools | `apt install git rclone cron` (`rclone` and `cron` are used by the backups). | |
 | 7 | DNS | The `A` record of the domain points to the server address before the first start (Caddy asks for the certificate on the first start). | |
 | 8 | Files with secrets | `chmod 600 deploy/.env` and later `chmod 600 ~/.config/rclone/rclone.conf`. They are not inside a folder that Caddy serves (Caddy serves only `/srv` inside its container). Check with `ls -l`. | |
@@ -143,7 +143,7 @@ Use this procedure only on a server where the application has never run. It does
 A key volume that was created by an earlier run as root keeps its owner. Give it to the API user:
 
 ```bash
-docker run --rm -v baltijos_api-keys:/keys busybox sh -c 'chown 1654:1654 /keys && chmod 700 /keys'
+sudo docker run --rm -v baltijos_api-keys:/keys busybox sh -c 'chown 1654:1654 /keys && chmod 700 /keys'
 ```
 
 ## 6. Update of a running application
@@ -175,7 +175,7 @@ First find out what failed:
 
 ```bash
 dc logs migrate          # the message of the migration step
-docker images baltijos-api   # the previous versions that are still on the server
+sudo docker images baltijos-api   # the previous versions that are still on the server
 ```
 
 **A. The new version is faulty, the database was not changed** (the build or the migration failed before any change, or the version has no migration). Check the applied migrations:
@@ -330,6 +330,6 @@ These checks need the real HTTPS server and the real proxy. They are carried out
 | The API stops at the start with a message about the key folder | the `api-keys` volume was created as root; run the `chown` command at the end of "First deployment" |
 | The API rejects every request | `DOMAIN` in `deploy/.env` must be the same as the address in the browser (`AllowedHosts`) |
 | `migrate` fails | `dc logs migrate`; check `POSTGRES_*` in `deploy/.env` and that `db` is healthy |
-| The disk is full | `docker system df`; remove old images (`docker image prune`); the logs are rotated (3 files of 10 MB for each container) |
+| The disk is full | `sudo docker system df`; remove old images (`sudo docker image prune`); the logs are rotated (3 files of 10 MB for each container) |
 | The site is down after a server restart | `systemctl status docker`; `dc ps`; `dc up -d` |
 | Users must log in again after the database was restored without the key volume | expected: the keys are in the separate volume, the sessions end, no data is lost |
