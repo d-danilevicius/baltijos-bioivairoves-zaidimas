@@ -57,6 +57,8 @@ public class GbifHelpDataEndpointTests : IClassFixture<GbifApiFixture>
             Assert.NotNull(o.SpeciesKey);
             Assert.StartsWith($"https://{AllowedPhotoHost}/photos/", o.PhotoUrl);
             Assert.Equal("CC BY-NC 4.0", o.PhotoLicense);
+            Assert.Equal("Jane Photographer", o.PhotoCreator);
+            Assert.Equal("Some Owner", o.PhotoRightsHolder);
         });
         Assert.DoesNotContain(observations.Where(o => o.Species != "Parus major"), o => o.LithuanianName is not null);
     }
@@ -88,5 +90,40 @@ public class GbifHelpDataEndpointTests : IClassFixture<GbifApiFixture>
         var observations = await ReadObservationsAsync(classId);
         Assert.Equal(22, observations.Count);
         Assert.All(observations, o => Assert.Null(o.PhotoUrl));
+    }
+
+    [Theory]
+    [InlineData("http://creativecommons.org/licenses/by/4.0/")]
+    [InlineData("http://creativecommons.org/licenses/by-nc/4.0/")]
+    public async Task PostGbifTasks_WithPhotosWithoutACreatorAndALicenceThatNeedsOne_StoresTheObservationsWithoutPhotos(string licence)
+    {
+        _fixture.Gbif.UseEnoughObservations();
+        _fixture.Gbif.AddHelpData(AllowedPhotoHost, licence, creator: null, rightsHolder: "Some Owner");
+        var (teacher, classId) = await CreateTeacherWithClassAsync();
+
+        var response = await teacher.CreateGbifTasksAsync(classId, ValidBody);
+
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        var observations = await ReadObservationsAsync(classId);
+        Assert.Equal(22, observations.Count);
+        Assert.All(observations, o => Assert.Null(o.PhotoUrl));
+    }
+
+    [Fact]
+    public async Task PostGbifTasks_WithCc0PhotosWithoutACreator_StoresThePhotos()
+    {
+        _fixture.Gbif.UseEnoughObservations();
+        _fixture.Gbif.AddHelpData(AllowedPhotoHost, "http://creativecommons.org/publicdomain/zero/1.0/", creator: null, rightsHolder: null);
+        var (teacher, classId) = await CreateTeacherWithClassAsync();
+
+        var response = await teacher.CreateGbifTasksAsync(classId, ValidBody);
+
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        var observations = await ReadObservationsAsync(classId);
+        Assert.All(observations, o =>
+        {
+            Assert.NotNull(o.PhotoUrl);
+            Assert.Null(o.PhotoCreator);
+        });
     }
 }
