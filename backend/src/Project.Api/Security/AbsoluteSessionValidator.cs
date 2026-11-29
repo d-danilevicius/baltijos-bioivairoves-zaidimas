@@ -29,7 +29,7 @@ public class AbsoluteSessionValidator
 
     private bool IsWithinLimit(AuthenticationProperties properties)
     {
-        if (!SessionProperties.TryReadStart(properties, out var startedAt))
+        if (!SessionStartProperty.TryReadStart(properties, out var startedAt))
         {
             return false;
         }

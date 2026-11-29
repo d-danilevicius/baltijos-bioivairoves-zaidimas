@@ -22,7 +22,7 @@ public class ClassMembershipController : ControllerBase
     }
 
     [HttpPost]
-    [EnableRateLimiting(RateLimitPolicyNames.JoinClass)]
+    [EnableRateLimiting(RateLimitPolicyName.JoinClass)]
     [ProducesResponseType(typeof(JoinClassResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status401Unauthorized)]

@@ -27,7 +27,7 @@ public class AbsoluteSessionValidatorTests
         var properties = new AuthenticationProperties();
         if (startedAt is not null)
         {
-            properties.Items[SessionProperties.StartedAtUtcKey] = startedAt;
+            properties.Items[SessionStartProperty.StartedAtUtcKey] = startedAt;
         }
 
         var httpContext = new DefaultHttpContext

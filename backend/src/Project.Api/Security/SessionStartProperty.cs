@@ -4,7 +4,7 @@ using Microsoft.AspNetCore.Authentication;
 namespace Project.Api.Security;
 
 // FR-009: the start time of the session is kept in the authentication properties of the cookie
-public static class SessionProperties
+public static class SessionStartProperty
 {
     public const string StartedAtUtcKey = "session-started-utc";
 

@@ -32,7 +32,7 @@ public class LogoutSecurityStampTests
 
         await test.LoginService.LoginAsync(new LoginRequest { Email = Email, Password = Password }, CancellationToken.None);
 
-        var stored = test.SignInManager.SignInProperties.Single().Items[SessionProperties.StartedAtUtcKey];
+        var stored = test.SignInManager.SignInProperties.Single().Items[SessionStartProperty.StartedAtUtcKey];
         var started = DateTimeOffset.Parse(stored!, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind);
         Assert.Equal(test.Time.GetUtcNow(), started);
     }

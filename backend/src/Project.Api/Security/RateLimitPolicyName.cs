@@ -1,6 +1,6 @@
 namespace Project.Api.Security;
 
-public static class RateLimitPolicyNames
+public static class RateLimitPolicyName
 {
     public const string Login = "login";
     public const string JoinClass = "join-class";

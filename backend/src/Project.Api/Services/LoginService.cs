@@ -77,7 +77,7 @@ public class LoginService : ILoginService
 
         // NFR-023: the audit entry is written before the cookie is issued, so a login is never granted without a record.
         await _actionLogWriter.WriteAsync(user.Id, ActionName.Login.Success, occurred, cancellationToken);
-        await _signInManager.SignInAsync(user, SessionProperties.Create(_timeProvider.GetUtcNow()));
+        await _signInManager.SignInAsync(user, SessionStartProperty.Create(_timeProvider.GetUtcNow()));
 
         var roles = await _userManager.GetRolesAsync(user);
         var role = roles.FirstOrDefault() ?? string.Empty;

@@ -21,9 +21,9 @@ public static class RateLimitExtensions
         {
             options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
             options.OnRejected = WriteRejectionAsync;
-            options.AddPolicy(RateLimitPolicyNames.Login, context => ClientWindow(context, settings.Value.LoginPerMinute));
-            options.AddPolicy(RateLimitPolicyNames.JoinClass, context => ClientWindow(context, settings.Value.JoinClassPerMinute));
-            options.AddPolicy(RateLimitPolicyNames.Register, context => ClientWindow(context, settings.Value.RegisterPerMinute));
+            options.AddPolicy(RateLimitPolicyName.Login, context => ClientWindow(context, settings.Value.LoginPerMinute));
+            options.AddPolicy(RateLimitPolicyName.JoinClass, context => ClientWindow(context, settings.Value.JoinClassPerMinute));
+            options.AddPolicy(RateLimitPolicyName.Register, context => ClientWindow(context, settings.Value.RegisterPerMinute));
         });
 
         return services;
