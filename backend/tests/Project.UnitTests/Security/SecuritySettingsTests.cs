@@ -126,7 +126,7 @@ public class SecuritySettingsTests
         var settings = new ForwardedProxySettings { KnownProxies = ["10.0.0.5"], KnownNetworks = ["172.18.0.0/16"] };
         var options = new ForwardedHeadersOptions();
 
-        ForwardedHeadersExtensions.ConfigureProxies(options, settings);
+        ProxyHeadersExtensions.ConfigureProxies(options, settings);
 
         Assert.Contains(System.Net.IPAddress.Parse("10.0.0.5"), options.KnownProxies);
         Assert.Single(options.KnownIPNetworks);
@@ -141,7 +141,7 @@ public class SecuritySettingsTests
         var settings = new ForwardedProxySettings { KnownProxies = [entry] };
 
         var exception = Assert.Throws<InvalidOperationException>(
-            () => ForwardedHeadersExtensions.ConfigureProxies(new ForwardedHeadersOptions(), settings));
+            () => ProxyHeadersExtensions.ConfigureProxies(new ForwardedHeadersOptions(), settings));
 
         Assert.Contains("ForwardedHeaders:KnownProxies", exception.Message);
     }
@@ -155,7 +155,7 @@ public class SecuritySettingsTests
         var settings = new ForwardedProxySettings { KnownNetworks = [entry] };
 
         var exception = Assert.Throws<InvalidOperationException>(
-            () => ForwardedHeadersExtensions.ConfigureProxies(new ForwardedHeadersOptions(), settings));
+            () => ProxyHeadersExtensions.ConfigureProxies(new ForwardedHeadersOptions(), settings));
 
         Assert.Contains("ForwardedHeaders:KnownNetworks", exception.Message);
     }

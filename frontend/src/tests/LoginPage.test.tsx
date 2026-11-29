@@ -165,8 +165,10 @@ describe('LoginPage', () => {
   it('does not call the server and shows the length errors for a too long e-mail and password', async () => {
     renderLoginPage()
 
-    await userEvent.type(screen.getByLabelText(/El. paštas/), 'a'.repeat(255))
-    await userEvent.type(screen.getByLabelText(/Slaptažodis/), 'p'.repeat(129))
+    await userEvent.click(screen.getByLabelText(/El. paštas/))
+    await userEvent.paste('a'.repeat(255))
+    await userEvent.click(screen.getByLabelText(/Slaptažodis/))
+    await userEvent.paste('p'.repeat(129))
     await userEvent.click(screen.getByRole('button', { name: /Prisijungti/i }))
 
     expect(await screen.findByText(emailTooLong)).toBeInTheDocument()

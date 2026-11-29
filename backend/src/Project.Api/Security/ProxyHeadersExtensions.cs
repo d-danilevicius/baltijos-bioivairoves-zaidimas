@@ -5,7 +5,7 @@ using Microsoft.Extensions.Options;
 
 namespace Project.Api.Security;
 
-public static class ForwardedHeadersExtensions
+public static class ProxyHeadersExtensions
 {
     // FR-002: X-Forwarded-For and X-Forwarded-Proto are trusted only from the listed proxies and networks
     public static IServiceCollection AddProxyHeaders(this IServiceCollection services)
