@@ -55,6 +55,7 @@ if (!app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+app.UseApiSecurityHeaders();
 app.UseCors();
 app.UseRateLimiter();
 app.UseAuthentication();
