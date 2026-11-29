@@ -53,6 +53,12 @@ All commands below are run from the repository root by the normal user (not root
 alias dc='docker compose --env-file deploy/.env -f deploy/docker-compose.yml'
 ```
 
+Some commands below use the values of `deploy/.env` (for example `$POSTGRES_DB`, `${BACKUP_DIR}`). Load them into the shell first:
+
+```bash
+set -a; . deploy/.env; set +a
+```
+
 ## 3. Server preparation
 
 Complete the checklist once on a clean server and write the date in the last column.
@@ -129,3 +135,171 @@ A key volume that was created by an earlier run as root keeps its owner. Give it
 ```bash
 docker run --rm -v baltijos_api-keys:/keys busybox sh -c 'chown 1654:1654 /keys && chmod 700 /keys'
 ```
+
+## 6. Update of a running application
+
+Use this procedure when the application already runs. It is separate from the first deployment. Downtime during the update is accepted (the old API is stopped before the migrations).
+
+```bash
+git pull
+deploy/update.sh
+```
+
+`update.sh` does these steps in this order and stops at the first failure:
+
+1. Stops when the working tree has uncommitted changes (only a committed version is deployed).
+2. Sets `APP_VERSION` to the short commit id. The previous images stay on the server for a rollback.
+3. Builds `api`, `migrate` and `web`. When the build fails, the running containers are not changed.
+4. Compares the labels `app.version` of the `api` and `migrate` images with the commit and stops when they differ (the migration step and the API must come from the same version of the code).
+5. Stops the `api` container.
+6. Makes a backup (`deploy/backup.sh pre-migration`). When the backup cannot be made, the migration does not run and the API stays stopped.
+7. Runs the migrations (`dc run --rm migrate`). When they fail, the new API is not started and the API stays stopped.
+8. Starts `api` and `web` and waits until the API is healthy.
+9. Runs `deploy/check-deployment.sh`.
+
+When step 6 or 7 fails, the application is stopped on purpose. Read the message, then follow "Rollback".
+
+## 7. Rollback
+
+First find out what failed:
+
+```bash
+dc logs migrate          # the message of the migration step
+docker images baltijos-api   # the previous versions that are still on the server
+```
+
+**A. The new version is faulty, the database was not changed** (the build or the migration failed before any change, or the version has no migration). Check the applied migrations:
+
+```bash
+dc exec db psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c 'SELECT "MigrationId" FROM "__EFMigrationsHistory" ORDER BY 1 DESC LIMIT 3;'
+```
+
+When the last migration is the one that the previous version knows, start the previous version:
+
+```bash
+export APP_VERSION=<previous-version>
+dc up -d api web
+deploy/check-deployment.sh https://<domain>
+```
+
+**B. A migration was applied that the previous version cannot use.** Restore the database from the backup made before the migrations (the newest file in `${BACKUP_DIR}/pre-migration/`, or the same file from the encrypted remote, see "Restore test"), then start the previous version:
+
+```bash
+dc stop api
+deploy/restore.sh ${BACKUP_DIR}/pre-migration/<file>.dump "$POSTGRES_DB" --replace
+export APP_VERSION=<previous-version>
+dc up -d api web
+deploy/check-deployment.sh https://<domain>
+```
+
+`restore.sh` asks to type the database name, because the production database is deleted and created again. Data that users saved after the backup are lost; the time of the backup is in the file name.
+
+## 8. Backups
+
+Three kinds of backups of the PostgreSQL database (`pg_dump`, custom format):
+
+| Kind | When | Kept |
+|---|---|---|
+| `daily` | every day (cron) | 8 days (one more than the promised 7 days) |
+| `weekly` | every Sunday (cron) | 29 days (one more than the promised 4 weeks) |
+| `pre-migration` | in `update.sh` before the migrations | 29 days |
+
+Every backup is written to `${BACKUP_DIR}/<kind>/` and copied to `${BACKUP_REMOTE}/<kind>/` outside the server. `BACKUP_REMOTE` is an `rclone crypt` remote, so the content and the names of the files are encrypted before they leave the server. Old files (local and remote) are removed only after the new backup was created and copied. A failure stops the script with an error and is written with the date to `${BACKUP_DIR}/backup.log`. Backup files are never added to Git.
+
+### 8.1 Set up the encrypted remote
+
+1. Create the remote of the storage outside the server (the storage is chosen by the owner) and a `crypt` remote on top of it:
+
+   ```bash
+   rclone config        # remote "offsite" for the storage
+   rclone config        # remote "backup-crypt", type crypt, remote = offsite:<bucket-or-folder>,
+                        # file names: standard, directory names: encrypt,
+                        # password and password2 (salt): generate long random passwords
+   chmod 600 ~/.config/rclone/rclone.conf
+   ```
+
+2. Save both passwords **outside the server and outside the backup storage** (the owner's password manager). Without them the backups cannot be read. `rclone obscure` is not encryption: the configuration file is a secret, never put it in Git. To read the saved passwords from the configuration use `rclone config show backup-crypt` and `rclone reveal <obscured-value>`.
+3. Write the remote in `deploy/.env`: `BACKUP_REMOTE=backup-crypt:baltijos` and `BACKUP_DIR=/var/backups/baltijos` (the folder must be writable by the normal user: `sudo mkdir -p /var/backups/baltijos && sudo chown deploy: /var/backups/baltijos`).
+
+### 8.2 Schedule
+
+`crontab -e` of the normal user (repository path as on the server):
+
+```cron
+17 3 * * * /home/deploy/baltijos/deploy/backup.sh daily >> /var/backups/baltijos/cron.log 2>&1
+47 3 * * 0 /home/deploy/baltijos/deploy/backup.sh weekly >> /var/backups/baltijos/cron.log 2>&1
+```
+
+Check the result: `tail /var/backups/baltijos/backup.log`; a line with `FAILED` needs attention.
+
+## 9. Restore test
+
+Restore always goes into a separate database; the running database is not touched. Use a clean `rclone` configuration made from the saved passwords (not the file from the server) to prove that the backups can be read without the server:
+
+```bash
+export RCLONE_CONFIG=/tmp/restore-test.conf          # a new, empty configuration
+rclone config create offsite <type> <settings of the storage>
+rclone config create backup-crypt crypt remote offsite:<bucket-or-folder> password '<saved password>' password2 '<saved salt>'
+rclone lsf backup-crypt:baltijos/daily/              # the names are decrypted
+mkdir -p /tmp/restore && rclone copy backup-crypt:baltijos/daily/<file>.dump /tmp/restore/
+deploy/restore.sh /tmp/restore/<file>.dump restore_test
+```
+
+`restore.sh` prints the number of rows of `AspNetUsers`, `Classes`, `ClassTasks` and `Submissions`; compare them with the running database. Remove the test database and the files:
+
+```bash
+dc exec -T db psql -U "$POSTGRES_USER" -d postgres -c 'DROP DATABASE restore_test'
+rm -rf /tmp/restore /tmp/restore-test.conf
+unset RCLONE_CONFIG
+```
+
+Results of the tests:
+
+| Date | Where | Backup file | Check | Result |
+|---|---|---|---|---|
+| | | | | |
+
+## 10. Deployment check
+
+After every deployment (`update.sh` runs it at the end):
+
+```bash
+deploy/check-deployment.sh https://<domain>
+```
+
+For a local deployment with a local certificate: `CHECK_INSECURE=1 deploy/check-deployment.sh https://localhost`.
+
+It prints `PASS`, `FAIL` or `SKIP` for each item and ends with a non-zero code when any item failed. It checks: HTTP is redirected to HTTPS; `/api/health` answers 200; `/api/health/ready` and its variants are not served; `/login` returns the page; `/api`, `/api/unknown` and the same in other letter case do not return the page; the headers of the web page and of `/api` (one of each); a foreign `Origin` gets no CORS header; only ports 22, 80 and 443 listen on the server; `db`, `migrate` and `api` publish no port; every container runs and is healthy (`migrate` exited with 0); the log rotation is set; `db` cannot reach the internet and `api` can reach GBIF; `/keys` belongs to the non-root user of the API, is writable and closed to others.
+
+The Content Security Policy is checked in a browser on the deployed site: open the home page, registration, login, profile, class list and class information, task creation with the location map, task list, a task with its help and a GBIF photo, and the confirmation dialog. The map tiles and the photo must load and the browser console must show no policy violation.
+
+## 11. Security checks left from feature 026
+
+These checks need the real HTTPS server and the real proxy. They are carried out in the final production test, after the deployment.
+
+| # | Check | How | Expected result | Date and result |
+|---|---|---|---|---|
+| 1 | Session cookie | log in with a test account and read `Set-Cookie` | `HttpOnly`, `Secure`, `SameSite=Lax`, no `Domain` | |
+| 2 | Forged proxy headers | send requests with `X-Forwarded-For: 203.0.113.9` and `X-Forwarded-Proto: http` from the internet; send more requests than the limit | the headers are not trusted; the request limits count the real client address, not the address of Caddy (the limit is reached although the forged address changes) | |
+| 3 | Lockout and limits | five wrong passwords for one account, then the correct password; many requests in a short time | the answer stays `401` and the account is locked for 15 minutes; too many requests return `429` with `Retry-After` | |
+| 4 | Session time | stay inactive; stay logged in | the session ends after 15 minutes of inactivity and 2 hours after the login | |
+| 5 | Restart of the API | `dc restart api` after a login | the session stays valid (the keys are on the volume) | |
+| 6 | Headers | `curl -sI https://<domain>/` and `curl -sI https://<domain>/api/health` | web page: HSTS, CSP, `nosniff`, `Referrer-Policy`; `/api`: the four headers of feature 026 and HSTS, each once | |
+| 7 | Readiness | `curl -si https://<domain>/api/health/ready` | not served (404) | |
+| 8 | Other host name | `dc exec api curl -si -H 'Host: other.example' http://localhost:8080/api/health` | rejected (`400`) | |
+| 9 | Key folder | `dc exec api stat -c '%u %a' /keys` | owner is the non-root user of the API (1654), mode `700` | |
+| 10 | Closed ports | from another computer: `nmap -Pn -p 5432,8080,5000 <server-address>` | closed or filtered; only 22, 80 and 443 are open | |
+| 11 | CORS | `curl -si -H 'Origin: https://evil.example' https://<domain>/api/health` | no `Access-Control-Allow-Origin` header | |
+
+## 12. Troubleshooting
+
+| Problem | What to check |
+|---|---|
+| No HTTPS certificate | `dc logs web`; the `A` record of the domain must point to the server and ports 80 and 443 must be open |
+| A container is not healthy | `dc ps` and `dc logs <service>` |
+| The API stops at the start with a message about the key folder | the `api-keys` volume was created as root; run the `chown` command at the end of "First deployment" |
+| The API rejects every request | `DOMAIN` in `deploy/.env` must be the same as the address in the browser (`AllowedHosts`) |
+| `migrate` fails | `dc logs migrate`; check `POSTGRES_*` in `deploy/.env` and that `db` is healthy |
+| The disk is full | `docker system df`; remove old images (`docker image prune`); the logs are rotated (3 files of 10 MB for each container) |
+| The site is down after a server restart | `systemctl status docker`; `dc ps`; `dc up -d` |
+| Users must log in again after the database was restored without the key volume | expected: the keys are in the separate volume, the sessions end, no data is lost |
