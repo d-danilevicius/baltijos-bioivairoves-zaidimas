@@ -90,6 +90,7 @@
 9. **Cookie flags:** **Given** the login response, **then** the cookie is `HttpOnly`, `Secure`, `SameSite=Lax`, has no `Domain`, and is a session cookie (no persistent date).
 10. **Restart:** **Given** a logged-in user, **when** the application restarts with the same Data Protection folder, **then** the session is still valid if neither the inactivity nor the absolute time has ended.
 11. **Session message:** **Given** a session that ended (inactivity or absolute time), **when** the user opens a protected page, **then** the login page shows „Sesija baigėsi. Prisijunkite iš naujo.“
+12. **Message after a failed login:** **Given** the login page shows the session ended message, **when** the user submits the form, **then** that message disappears and only the result of the attempt (for example the error text) is shown.
 
 ### User Story 6 – Health checks and production configuration (Priority: P2)
 
