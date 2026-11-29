@@ -1,6 +1,6 @@
 using System.Collections.Generic;
-using System.Linq;
 using System.ComponentModel.DataAnnotations;
+using System.Linq;
 using Project.Api.DTOs.Requests;
 using Xunit;
 

@@ -1,10 +1,10 @@
-using Project.Api.Security;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Microsoft.EntityFrameworkCore;
 using Project.Api.Data;
 using Project.Api.Integrations.Gbif;
 using Project.Api.Middleware;
+using Project.Api.Security;
 using Project.Api.Services;
 using Scalar.AspNetCore;
 

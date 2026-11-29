@@ -2,9 +2,9 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 using Project.Api.Authorization;
 using Project.Api.Data;
-using Microsoft.Extensions.Options;
 using Project.Api.Entities;
 using Project.Api.Security;
 
