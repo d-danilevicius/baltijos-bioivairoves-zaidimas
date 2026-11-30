@@ -79,11 +79,11 @@
 
 **Acceptance scenarios:**
 
-1. **Photo storage:** **Given** the GBIF response of an observation has a still image, **when** the tasks are created, **then** the first image whose licence is allowed (VT-032) and whose address is https from an allowed host and whose source page link is https is stored in the copy of the observation (the address, the licence, the link to the source page of the photo); otherwise no photo is stored.
-2. **Photo display:** **Given** a stored photo, **when** the help card is open (in the first and in the second stage), **then** the picture has a neutral description (without the species name) and a caption „Nuotrauka: {dataset name}, licencija {licence}“.
+1. **Photo storage:** **Given** the GBIF response of an observation has a still image, **when** the tasks are created, **then** the first image whose licence is allowed (VT-032) and whose address is https from an allowed host and whose source page link is https (and, for CC BY and CC BY-NC, that has a creator) is stored in the copy of the observation (the address, the licence, the link to the source page, the creator and the rights holder); otherwise no photo is stored. *Changed in feature 027 (FR-028).*
+2. **Photo display:** **Given** a stored photo, **when** the help card is open (in the first and in the second stage), **then** the picture has a neutral description (without the species name) and a caption with the dataset name, the creator, the rights holder (when it exists, with its own label), the licence as a link to its text and the link to the source page. *Changed in feature 027 (FR-028).*
 3. **Photo error:** **Given** the photo cannot be loaded, **then** it is replaced by the text hint of the task and the student sees no broken picture.
 4. **Source block:** **Given** the task screen, **then** the block „Šaltinis ir licencija“ is collapsed by default and, when opened, shows the dataset name, the licence and the link to the GBIF record (FR-043) and the link to the source page of the photo; the observation card above is compact and shows the label „Patvirtintas GBIF stebėjimas“, the place and (when not hidden) the coordinates.
-5. **Photo metadata:** **Given** a photo, **then** the student is not shown the author name, the time, the camera data or the title of the image.
+5. **Photo metadata:** **Given** a photo, **then** the student is not shown the time, the camera data or the title of the image. The creator and the rights holder are shown because the licence needs them. *Changed in feature 027 (FR-028).*
 
 ## Edge Cases
 
@@ -104,7 +104,7 @@
 - **FR-060:** The system MUST show the button “Pagalba” in every GBIF task; pressing it MUST show a help card with a first stage with a timer of 60 seconds and then the second stage, which stays available until the answer is submitted or the task is left (VT-031).
 - **FR-061:** The help MUST be made from the stored observations of the class, MUST NOT start a new GBIF search, MUST NOT change the points (VT-016) and MUST NOT contain the correct answer as text (the second stage gives the data from which the student finds it).
 - **FR-062:** All student-facing content of a GBIF task (questions, answer options, species names where they are known, hints, seasons, months, buttons, messages, field labels) MUST be in Lithuanian; a Lithuanian species name MUST come from GBIF and MUST NOT be invented.
-- **FR-063:** The system MUST show a photo of an observation only if its licence and address are allowed (VT-032) and MUST show the licence and the source of the photo.
+- **FR-063:** The system MUST show a photo of an observation only if its licence and address are allowed (VT-032) and MUST show the licence (with a link to its text), the creator and the source of the photo. *Changed in feature 027.*
 - **FR-064:** The system MUST show the dataset name, the licence and the link to the GBIF record in a collapsible block „Šaltinis ir licencija“ of the observation card (changes the wording of FR-043).
 - **FR-001:** The server MUST provide `GET /api/my/tasks/{id}/help` for a student; the response contains the content of both stages.
 - **FR-002:** Only a student can call the endpoint, with the same access check as opening the task: a task of a locked group returns 403, a task of another class, a non-existent task and a task without an observation return 404; a teacher and an administrator get 403, a visitor 401.
@@ -120,7 +120,7 @@
 ### Validation Rules
 
 - **VT-031:** The first stage of the help lasts 60 seconds; after it the second stage is shown and stays. The time starts once, when the student presses “Pagalba” for the first time, and keeps counting while the card is closed; the card can be closed and opened any number of times. The state of the help is not carried to another task.
-- **VT-032:** A photo is used only if its address is https from an allowed host, its licence is CC0, CC BY or CC BY-NC and it has a link to its source page that starts with https. The author name is not stored; the licence and the link to the source page of the photo are shown.
+- **VT-032:** A photo is used only if its address is https from an allowed host, its licence is CC0, CC BY or CC BY-NC and it has a link to its source page that starts with https. For CC BY and CC BY-NC the creator is required; the creator and the rights holder are stored and shown as two separate values (up to 200 characters each). *Changed in feature 027.*
 - **VT-033:** Hidden letters: the first letter of each word and all other characters stay; the letters with index 1, 4, 7… of a word are replaced by „_“; the result is always the same for the same name.
 
 ## Success Criteria

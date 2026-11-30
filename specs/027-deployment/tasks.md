@@ -72,7 +72,7 @@ Do these tasks before T024; T024 stays the last task (the diff review and the Pu
 - [x] T039 [US7] Write “© OpenStreetMap contributors” in the map attribution; ask the user for the origin and licence of `background-muted.jpg` and, when they are not confirmed, replace it with a plain CSS background and remove the image – `FE/components/locationMap.tsx`, `FE/styles.css`, `FE/assets/background-muted.jpg`
 - [x] T040 [US7] Make `THIRD_PARTY_NOTICES.txt` once with a one-time tool (licence names and required texts of the browser libraries, licence names of the server libraries, each checked in its package) and link it from `/about` – `frontend/public/THIRD_PARTY_NOTICES.txt`
 - [x] T041 [US7] Add `X-Robots-Tag: noindex, nofollow` to the Caddyfile, `Registration__InviteCode: ${REGISTRATION_INVITE_CODE:-}` to the Compose file and the placeholder to the settings template – `deploy/web/Caddyfile`, `deploy/docker-compose.yml`, `deploy/.env.example`
-- [ ] T042 [US7] Update `docs/deployment.md` (the invitation code, removing `X-Robots-Tag`, the notices file, the list “Before the public launch”), README, `docs/architecture.md`, `docs/security-review.md`, and the specification of feature 025 and VT-032 in `docs/requirements.md` – `docs/`, `README.md`, `specs/025-gbif-help/spec.md`
+- [x] T042 [US7] Update `docs/deployment.md` (the invitation code, removing `X-Robots-Tag`, the notices file, the list “Before the public launch”), README, `docs/architecture.md`, `docs/security-review.md`, and the specification of feature 025 and VT-032 in `docs/requirements.md` – `docs/`, `README.md`, `specs/025-gbif-help/spec.md`
 
 ### Verification (depends on: Implementation)
 

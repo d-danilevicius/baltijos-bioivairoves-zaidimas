@@ -106,6 +106,7 @@ Features 004–022 are not implemented yet. Where a risk belongs to a later feat
   - Logout removes the cookie and updates the security stamp of the user; the next protected request returns 401.
   - The password length is 8–128 characters; the login e-mail is limited to 254 and the password to 128 characters.
   - (Feature 026) Five wrong passwords lock the account for 15 minutes (Identity lockout). The answer of a locked account is the same `401 InvalidCredentials`; the real reason is only in the action log (`Login.LockedOut`). Login, registration and class join have separate request limits per client address (`429` with `Retry-After`).
+  - (Feature 027) The BETA registration needs an invitation code (`Registration:InviteCode`) and an adult confirmation. The server compares the code in constant time, does not write it to a log or a response, and closes the registration in Production when the code is not set.
   - (Feature 026) The standard Identity security stamp validation was found overwritten by the cookie events of the application, so it did not run. It is restored: the cookie is checked every 5 minutes, together with the absolute time limit.
 - **Remaining limitation:**
   - An attacker who knows an e-mail can lock the account for 15 minutes with wrong passwords; the request limit slows this down. There is no unlock by e-mail.
@@ -114,7 +115,8 @@ Features 004–022 are not implemented yet. Where a risk belongs to a later feat
   - The inactivity time is not exact: a gap of less than 10 minutes between requests always keeps the session, a gap of more than 15 minutes always ends it, and a gap from 10 to 15 minutes depends on the last renewal of the cookie.
   - After a logout a copy of the cookie can still work until the next security stamp check (at most 5 minutes). When the update of the stamp fails, the failure is logged and the copy can stay valid until its inactivity or absolute end. A blocked account ends its sessions only when the block action updates the stamp (feature 021).
   - The request limits are counted in the memory of one process and per client address; behind a proxy the address is correct only when the proxy is listed.
-- **Verification:** `LoginEndpointTests` (wrong password, blocked user, cookie flags, logout, session expiry after 14 and 16 minutes), `LoginLockoutEndpointTests`, `LoginLockoutTests`, `RequestLimitTests`, `SessionTimeTests`, `SecurityStampTests`, `LoginContractTests`, `AuthMeEndpointTests`.
+  - One shared invitation code can be passed on; it is not a proof of identity or of age. The comparison hides the content of the code but not its length. A leaked code is replaced by editing `deploy/.env` (`docs/deployment.md`, section 13).
+- **Verification:** `RegistrationGateTests`, `RegistrationInviteTests`, `LoginEndpointTests` (wrong password, blocked user, cookie flags, logout, session expiry after 14 and 16 minutes), `LoginLockoutEndpointTests`, `LoginLockoutTests`, `RequestLimitTests`, `SessionTimeTests`, `SecurityStampTests`, `LoginContractTests`, `AuthMeEndpointTests`.
 
 ### 3.8 Software or Data Integrity Failures
 - **Risk:** unreviewed or unverified code reaches `main`.
@@ -140,7 +142,7 @@ Features 004–022 are not implemented yet. Where a risk belongs to a later feat
 
 ## 4. Validation of input
 
-Registration (`RegisterRequest`) is validated on the server with data annotations: required fields, e-mail format and length (254), user name 3–30 characters (letters, digits, `_`), password length 8–128 and the allowed roles. Invalid data returns `400` with error codes instead of an exception. Login (`LoginRequest`) is validated with `[Required]` and length limits (e-mail 254, password 128, error `TooLong`); there is no format check of the e-mail. Features that accept identifiers, query parameters or files must add the same server-side checks (identifier range, file type and size).
+Registration (`RegisterRequest`) is validated on the server with data annotations: required fields, e-mail format and length (254), user name 3–30 characters (letters, digits, `_`), password length 8–128, the allowed roles and the length of the invitation code (100); the registration gate then checks the code and the adult confirmation (feature 027). Invalid data returns `400` with error codes instead of an exception. Login (`LoginRequest`) is validated with `[Required]` and length limits (e-mail 254, password 128, error `TooLong`); there is no format check of the e-mail. Features that accept identifiers, query parameters or files must add the same server-side checks (identifier range, file type and size).
 **Verification:** `RegisterRequestValidationTests`, `RegistrationEndpointTests`, `LoginContractTests`.
 
 ## 5. Summary of remaining limitations
@@ -154,5 +156,6 @@ Registration (`RegisterRequest`) is validated on the server with data annotation
 | 401 events are not logged | Not planned |
 | Login is exempt from the antiforgery check (login CSRF, accepted risk) | Recorded in `specs/002-login/research.md` |
 | Production host names, HTTPS certificate, key folder permissions and backup, the headers of the web pages, restriction of `/api/health/ready` | Feature 027 (configuration and scripts); the checks on the real server in the final production test (`docs/deployment.md`, section 11) |
+| `X-Robots-Tag: noindex, nofollow` only asks search engines not to index the BETA site; it is not access control | Feature 027; removed at the public launch (`docs/deployment.md`, section 13) |
 | Dependency scan is manual | To be added to CI when time allows |
 | Photo metadata removal and protected species coordinates | Features 013 and 015 |
