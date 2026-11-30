@@ -3,7 +3,7 @@ import { aboutLink, contactEmail, contactsLink, footerBrand, footerProject, lice
 
 export default function SiteFooter() {
   return (
-    <footer className="border-t border-gray-300 px-4 py-4 text-center text-sm">
+    <footer className="border-t border-gray-300 bg-white px-4 py-4 text-center text-sm">
       <p>{footerBrand}</p>
       <p>{footerProject}</p>
       <p>
