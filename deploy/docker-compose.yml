@@ -61,6 +61,8 @@ services:
       ForwardedHeaders__KnownProxies__0: ${CADDY_IP:?Set CADDY_IP}
       DataProtection__KeysPath: /keys
       Gbif__PhotoHosts__0: ${PHOTO_HOST:?Set PHOTO_HOST}
+      # BETA invitation code; empty is allowed (the stack starts and the registration is closed)
+      Registration__InviteCode: ${REGISTRATION_INVITE_CODE:-}
     volumes:
       - api-keys:/keys
     depends_on:

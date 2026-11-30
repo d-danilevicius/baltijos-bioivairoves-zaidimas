@@ -1,6 +1,10 @@
 # DOMAIN and PHOTO_HOST come from deploy/.env (passed as environment variables by Compose).
 # Caddy gets the certificate and redirects HTTP to HTTPS automatically.
 {$DOMAIN} {
+	# BETA: no indexing for every answer (pages, files and /api). Remove this line at the public launch
+	# (docs/deployment.md, "Before the public launch"). It is not access control.
+	header X-Robots-Tag "noindex, nofollow"
+
 	# The readiness check is for the container health check only.
 	handle /api/health/ready* {
 		respond 404
