@@ -345,6 +345,8 @@ The application is published as a trial version for invited adult testers (featu
 - The server compares it in constant time and never writes it to a log or a response. A registration also needs the adult confirmation.
 - Empty value: the application starts, existing users can log in and the registration is closed (`inviteCode: Closed`).
 - To change or remove the code, edit `deploy/.env` and run `dc up -d api`. Existing accounts are not affected.
+- The registration form hides the invitation code field and the adult confirmation while the BETA registration is closed (`showBetaRegistrationFields` in `frontend/src/helpers/betaRegistration.ts`, now `false`). The server rules are the same: in Production a registration without the correct code and the adult confirmation is rejected. To let the testers register through the form, set the value to `true` and publish a new build.
+- The adult confirmation does not fit the use in schools; review it before the public launch.
 
 ### No indexing
 
