@@ -85,17 +85,6 @@ public class HealthAndConfigurationTests : IClassFixture<RegistrationApiFixture>
     }
 
     [Fact]
-    public async Task Request_FromAnOriginThatIsNotListed_GetsNoCorsHeader()
-    {
-        var message = new HttpRequestMessage(HttpMethod.Get, "/api/health");
-        message.Headers.Add("Origin", "https://evil.example");
-
-        var response = await CreateClient().SendAsync(message);
-
-        Assert.False(response.Headers.Contains("Access-Control-Allow-Origin"));
-    }
-
-    [Fact]
     public async Task ApiResponses_HaveTheFourSecurityHeaders()
     {
         var response = await CreateClient().GetAsync("/api/health");

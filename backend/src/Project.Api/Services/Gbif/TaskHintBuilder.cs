@@ -47,14 +47,19 @@ public class TaskHintBuilder
     };
 
     private static HelpPhotoResponse? ToPhoto(Observation observation) =>
-        observation.PhotoUrl is null || observation.PhotoLicense is null
+        observation.PhotoUrl is null
+        || observation.PhotoLicense is null
+        || !PhotoPolicy.HasRequiredCredit(observation.PhotoLicense, observation.PhotoCreator)
             ? null
             : new HelpPhotoResponse
             {
                 Url = observation.PhotoUrl,
                 DatasetName = observation.DatasetName,
                 License = observation.PhotoLicense,
-                SourceUrl = observation.PhotoSourceUrl
+                SourceUrl = observation.PhotoSourceUrl,
+                Creator = observation.PhotoCreator,
+                RightsHolder = observation.PhotoRightsHolder,
+                LicenseUrl = PhotoPolicy.LicenceUrl(observation.PhotoLicense)
             };
 
     private static string MonthText(Observation observation) =>

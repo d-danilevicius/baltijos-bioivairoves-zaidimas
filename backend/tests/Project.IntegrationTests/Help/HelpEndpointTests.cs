@@ -44,12 +44,12 @@ public class HelpEndpointTests : IClassFixture<GbifApiFixture>
 
     // The GBIF client is replaced by a fake in the tests, so the observations and the task are stored directly:
     // 3 summer and 2 winter observations of the great tit and 1 summer observation of the fox
-    private async Task<string> AddGbifTaskAsync(string classId, TaskType type, int group = 1, bool withHelpData = true, string? iucnCategory = null)
+    private async Task<string> AddGbifTaskAsync(string classId, TaskType type, int group = 1, bool withHelpData = true, string? iucnCategory = null, string photoLicense = "CC BY-NC 4.0", string? photoCreator = "Jane Photographer")
     {
         using var scope = _fixture.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
         var id = Guid.Parse(classId);
-        var main = CreateObservation(id, Species, Season.Summer, withHelpData, iucnCategory);
+        var main = CreateObservation(id, Species, Season.Summer, withHelpData, iucnCategory, photoLicense, photoCreator);
         db.Observations.AddRange(
             main,
             CreateObservation(id, Species, Season.Summer),
@@ -86,7 +86,7 @@ public class HelpEndpointTests : IClassFixture<GbifApiFixture>
         return task.Id.ToString();
     }
 
-    private static Observation CreateObservation(Guid classId, string species, Season season, bool withHelpData = false, string? iucnCategory = null) => new()
+    private static Observation CreateObservation(Guid classId, string species, Season season, bool withHelpData = false, string? iucnCategory = null, string photoLicense = "CC BY-NC 4.0", string? photoCreator = "Jane Photographer") => new()
     {
         Id = Guid.NewGuid(),
         ClassId = classId,
@@ -104,8 +104,10 @@ public class HelpEndpointTests : IClassFixture<GbifApiFixture>
         Season = season,
         LithuanianName = withHelpData ? LithuanianName : null,
         PhotoUrl = withHelpData ? "https://photos.example.org/photos/1.jpg" : null,
-        PhotoLicense = withHelpData ? "CC BY-NC 4.0" : null,
-        PhotoSourceUrl = withHelpData ? "https://example.org/photos/1" : null
+        PhotoLicense = withHelpData ? photoLicense : null,
+        PhotoSourceUrl = withHelpData ? "https://example.org/photos/1" : null,
+        PhotoCreator = withHelpData ? photoCreator : null,
+        PhotoRightsHolder = withHelpData ? "Some Owner" : null
     };
 
     private async Task<string> AddTeacherTaskAsync(string classId, int group)
@@ -161,9 +163,40 @@ public class HelpEndpointTests : IClassFixture<GbifApiFixture>
         Assert.Equal("CC BY-NC 4.0", photo.GetProperty("license").GetString());
         Assert.Equal("iNaturalist research-grade observations", photo.GetProperty("datasetName").GetString());
         Assert.Equal("https://example.org/photos/1", photo.GetProperty("sourceUrl").GetString());
+        Assert.Equal("Jane Photographer", photo.GetProperty("creator").GetString());
+        Assert.Equal("Some Owner", photo.GetProperty("rightsHolder").GetString());
+        Assert.Equal("https://creativecommons.org/licenses/by-nc/4.0/", photo.GetProperty("licenseUrl").GetString());
         Assert.Equal(
             new[] { ("Lietuviškas pavadinimas", LithuanianName), ("Šeima", "Paridae"), ("Vieta", "Verkių regioninis parkas") },
             SecondStage(help));
+    }
+
+    [Theory]
+    [InlineData("CC BY 4.0")]
+    [InlineData("CC BY-NC 4.0")]
+    public async Task GetHelp_WhenTheStoredPhotoHasNoCreatorAndTheLicenceNeedsOne_ReturnsNoPhoto(string licence)
+    {
+        var (_, student, classId) = await CreateClassWithStudentAsync();
+        var taskId = await AddGbifTaskAsync(classId, TaskType.RecogniseSpeciesGroup, photoLicense: licence, photoCreator: null);
+
+        var help = await ReadJsonAsync(await student.GetTaskHelpAsync(taskId));
+
+        var first = help.GetProperty("firstStage");
+        Assert.False(first.TryGetProperty("photo", out var photo) && photo.ValueKind != JsonValueKind.Null);
+        Assert.NotNull(first.GetProperty("maskedName").GetString());
+    }
+
+    [Fact]
+    public async Task GetHelp_WhenTheStoredCc0PhotoHasNoCreator_ReturnsThePhoto()
+    {
+        var (_, student, classId) = await CreateClassWithStudentAsync();
+        var taskId = await AddGbifTaskAsync(classId, TaskType.RecogniseSpeciesGroup, photoLicense: "CC0 1.0", photoCreator: null);
+
+        var help = await ReadJsonAsync(await student.GetTaskHelpAsync(taskId));
+
+        var photo = help.GetProperty("firstStage").GetProperty("photo");
+        Assert.Equal("https://photos.example.org/photos/1.jpg", photo.GetProperty("url").GetString());
+        Assert.Equal("https://creativecommons.org/publicdomain/zero/1.0/", photo.GetProperty("licenseUrl").GetString());
     }
 
     [Fact]

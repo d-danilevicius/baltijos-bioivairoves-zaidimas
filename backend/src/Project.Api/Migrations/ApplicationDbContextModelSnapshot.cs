@@ -405,9 +405,17 @@ namespace Project.Api.Migrations
                     b.Property<DateOnly?>("ObservedOn")
                         .HasColumnType("date");
 
+                    b.Property<string>("PhotoCreator")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
                     b.Property<string>("PhotoLicense")
                         .HasMaxLength(50)
                         .HasColumnType("character varying(50)");
+
+                    b.Property<string>("PhotoRightsHolder")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
 
                     b.Property<string>("PhotoSourceUrl")
                         .HasMaxLength(500)

@@ -58,7 +58,11 @@ public sealed class FakeGbifClient : IGbifClient
     }
 
     // Gives the stored observations GBIF species keys and a photo from the given host, and the great tit a Lithuanian name
-    public void AddHelpData(string photoHost)
+    public void AddHelpData(
+        string photoHost,
+        string licence = "http://creativecommons.org/licenses/by-nc/4.0/",
+        string? creator = "Jane Photographer",
+        string? rightsHolder = "Some Owner")
     {
         foreach (var season in _bySeason.Keys.ToList())
         {
@@ -66,7 +70,7 @@ public sealed class FakeGbifClient : IGbifClient
                 .Select(o => o with
                 {
                     SpeciesKey = SpeciesKeys[o.Species!],
-                    Photos = [new GbifPhoto($"https://{photoHost}/photos/{o.Key}.jpg", "http://creativecommons.org/licenses/by-nc/4.0/", $"https://example.org/photos/{o.Key}")]
+                    Photos = [new GbifPhoto($"https://{photoHost}/photos/{o.Key}.jpg", licence, $"https://example.org/photos/{o.Key}", creator, rightsHolder)]
                 })
                 .ToList();
         }

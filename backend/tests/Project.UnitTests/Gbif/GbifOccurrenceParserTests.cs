@@ -34,7 +34,9 @@ public class GbifOccurrenceParserTests
                   "type": "StillImage",
                   "identifier": "https://photos.example.org/photos/1.jpg",
                   "license": "http://creativecommons.org/licenses/by-nc/4.0/",
-                  "references": "https://example.org/photos/1"
+                  "references": "https://example.org/photos/1",
+                  "creator": "Jane Photographer",
+                  "rightsHolder": "Some Owner"
                 }
               ]
             }
@@ -45,6 +47,24 @@ public class GbifOccurrenceParserTests
         Assert.Equal("https://photos.example.org/photos/1.jpg", photo.Url);
         Assert.Equal("http://creativecommons.org/licenses/by-nc/4.0/", photo.License);
         Assert.Equal("https://example.org/photos/1", photo.SourceUrl);
+        Assert.Equal("Jane Photographer", photo.Creator);
+        Assert.Equal("Some Owner", photo.RightsHolder);
+    }
+
+    [Fact]
+    public void Parse_WithOnlyARightsHolder_LeavesTheCreatorEmpty()
+    {
+        var json = Results("""
+            {
+              "key": 1,
+              "media": [ { "type": "StillImage", "identifier": "https://photos.example.org/photos/1.jpg", "rightsHolder": "Some Owner" } ]
+            }
+            """);
+
+        var photo = Assert.Single(Assert.Single(GbifOccurrenceParser.Parse(json)).Photos!);
+
+        Assert.Null(photo.Creator);
+        Assert.Equal("Some Owner", photo.RightsHolder);
     }
 
     [Fact]
@@ -97,12 +117,13 @@ public class GbifOccurrenceParserTests
     }
 
     [Fact]
-    public void GbifPhoto_HasOnlyTheAddressTheLicenceAndTheSourcePage()
+    public void GbifPhoto_HasTheAddressTheLicenceTheSourcePageTheCreatorAndTheRightsHolder()
     {
-        // The title, the description and the author of a photo can name the species or a person, so they are never read
+        // The title and the description of a photo can name the species, so they are never read;
+        // the creator and the rights holder are read for the credit that the licence needs (FR-028)
         var properties = typeof(GbifPhoto).GetProperties().Select(p => p.Name).OrderBy(n => n);
 
-        Assert.Equal(new[] { "License", "SourceUrl", "Url" }, properties);
+        Assert.Equal(new[] { "Creator", "License", "RightsHolder", "SourceUrl", "Url" }, properties);
     }
 
     private static string Results(string occurrence) => $$"""{ "results": [ {{occurrence}} ] }""";

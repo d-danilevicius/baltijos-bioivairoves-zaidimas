@@ -27,6 +27,9 @@ public class TaskHintBuilderTests
         Assert.Equal(PhotoUrl, help.FirstStage.Photo.Url);
         Assert.Equal("CC BY-NC 4.0", help.FirstStage.Photo.License);
         Assert.Equal("https://example.org/photos/1", help.FirstStage.Photo.SourceUrl);
+        Assert.Equal("Jane Photographer", help.FirstStage.Photo.Creator);
+        Assert.Equal("Some Owner", help.FirstStage.Photo.RightsHolder);
+        Assert.Equal("https://creativecommons.org/licenses/by-nc/4.0/", help.FirstStage.Photo.LicenseUrl);
         Assert.Equal("iNaturalist research-grade observations", help.FirstStage.Photo.DatasetName);
         Assert.False(string.IsNullOrWhiteSpace(help.FirstStage.Text));
     }
@@ -285,7 +288,47 @@ public class TaskHintBuilderTests
         Options = options
     };
 
-    private static Observation Observation(bool withName = false, bool withPhoto = false)
+    [Theory]
+    [InlineData("CC BY 4.0")]
+    [InlineData("CC BY-NC 4.0")]
+    public void Build_ForAnOldRecordWithoutACreatorAndALicenceThatNeedsOne_ShowsNoPhoto(string licence)
+    {
+        var observation = Observation(withName: true, withPhoto: true, photoLicense: licence, photoCreator: null);
+
+        var help = _builder.Build(Task(TaskType.RecogniseSpeciesGroup), observation, NoCounts);
+
+        Assert.Null(help.FirstStage.Photo);
+        Assert.NotNull(help.FirstStage.MaskedName);
+    }
+
+    [Fact]
+    public void Build_ForAnOldRecordWithoutACreatorAndWithCc0_ShowsThePhoto()
+    {
+        var observation = Observation(withPhoto: true, photoLicense: "CC0 1.0", photoCreator: null, photoRightsHolder: null);
+
+        var help = _builder.Build(Task(TaskType.RecogniseSpeciesGroup), observation, NoCounts);
+
+        Assert.NotNull(help.FirstStage.Photo);
+        Assert.Null(help.FirstStage.Photo.Creator);
+        Assert.Equal("https://creativecommons.org/publicdomain/zero/1.0/", help.FirstStage.Photo.LicenseUrl);
+    }
+
+    [Fact]
+    public void Build_ForARecordWithOnlyARightsHolderAndCcBy_ShowsNoPhoto()
+    {
+        var observation = Observation(withPhoto: true, photoLicense: "CC BY 4.0", photoCreator: null, photoRightsHolder: "Some Owner");
+
+        var help = _builder.Build(Task(TaskType.RecogniseSpeciesGroup), observation, NoCounts);
+
+        Assert.Null(help.FirstStage.Photo);
+    }
+
+    private static Observation Observation(
+        bool withName = false,
+        bool withPhoto = false,
+        string photoLicense = "CC BY-NC 4.0",
+        string? photoCreator = "Jane Photographer",
+        string? photoRightsHolder = "Some Owner")
     {
         var observation = TestObservations.Create("Parus major", "Aves", 7, Season.Summer);
         observation.Family = "Paridae";
@@ -299,8 +342,10 @@ public class TaskHintBuilderTests
         if (withPhoto)
         {
             observation.PhotoUrl = PhotoUrl;
-            observation.PhotoLicense = "CC BY-NC 4.0";
+            observation.PhotoLicense = photoLicense;
             observation.PhotoSourceUrl = "https://example.org/photos/1";
+            observation.PhotoCreator = photoCreator;
+            observation.PhotoRightsHolder = photoRightsHolder;
         }
 
         return observation;

@@ -1,0 +1,118 @@
+# Production stack. Settings come from deploy/.env (template: deploy/.env.example).
+# Run from the repository root: docker compose --env-file deploy/.env -f deploy/docker-compose.yml <command>
+name: baltijos
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: 10m
+    max-file: "3"
+
+x-connection: &connection >-
+  Host=db;Port=5432;Database=${POSTGRES_DB:?Set POSTGRES_DB};Username=${POSTGRES_USER:?Set POSTGRES_USER};Password=${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
+
+services:
+  db:
+    image: postgres:17
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:?Set POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER:?Set POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks: [backend]
+    logging: *logging
+
+  migrate:
+    build:
+      context: ..
+      dockerfile: deploy/api/Dockerfile
+      target: migrate
+      args:
+        APP_VERSION: ${APP_VERSION:?Set APP_VERSION}
+    image: baltijos-migrate:${APP_VERSION}
+    restart: "no"
+    command: ["--connection", *connection]
+    depends_on:
+      db:
+        condition: service_healthy
+    networks: [backend]
+    logging: *logging
+
+  api:
+    build:
+      context: ..
+      dockerfile: deploy/api/Dockerfile
+      target: api
+      args:
+        APP_VERSION: ${APP_VERSION:?Set APP_VERSION}
+    image: baltijos-api:${APP_VERSION}
+    restart: unless-stopped
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ConnectionStrings__Default: *connection
+      AllowedHosts: ${DOMAIN:?Set DOMAIN}
+      ForwardedHeaders__KnownProxies__0: ${CADDY_IP:?Set CADDY_IP}
+      DataProtection__KeysPath: /keys
+      Gbif__PhotoHosts__0: ${PHOTO_HOST:?Set PHOTO_HOST}
+      # BETA invitation code; empty is allowed (the stack starts and the registration is closed)
+      Registration__InviteCode: ${REGISTRATION_INVITE_CODE:-}
+    volumes:
+      - api-keys:/keys
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      # The Host header is needed because AllowedHosts rejects other host names.
+      test: ["CMD-SHELL", "curl -fsS -H 'Host: ${DOMAIN}' http://localhost:8080/api/health/ready | grep -q '\"status\":\"ready\"'"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    networks: [backend, edge]
+    logging: *logging
+
+  web:
+    build:
+      context: ..
+      dockerfile: deploy/web/Dockerfile
+      target: web
+    image: baltijos-web:${APP_VERSION}
+    restart: unless-stopped
+    environment:
+      DOMAIN: ${DOMAIN:?Set DOMAIN}
+      PHOTO_HOST: ${PHOTO_HOST:?Set PHOTO_HOST}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - caddy-data:/data
+    depends_on:
+      - api
+    networks:
+      edge:
+        ipv4_address: ${CADDY_IP:?Set CADDY_IP}
+    logging: *logging
+
+volumes:
+  db-data:
+  api-keys:
+  caddy-data:
+
+networks:
+  # No access to the internet: only db, migrate and api are here.
+  backend:
+    internal: true
+  # Only web and api: Caddy has a fixed address that the API trusts.
+  # ip_range: the addresses that Docker gives automatically (api) never include CADDY_IP.
+  edge:
+    ipam:
+      config:
+        - subnet: ${EDGE_SUBNET:?Set EDGE_SUBNET}
+          ip_range: ${EDGE_IP_RANGE:?Set EDGE_IP_RANGE}

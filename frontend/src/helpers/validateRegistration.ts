@@ -5,7 +5,7 @@ export type FieldErrors = Partial<Record<keyof RegisterRequest, string>>
 const emailRegex = /^(?:[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+)@(?:[A-Za-z0-9-]+\.)+[A-Za-z]{2,}$/
 const userNameRegex = /^[A-Za-z0-9_]{3,30}$/
 
-export function validateRegistration(values: Partial<RegisterRequest>): FieldErrors {
+export function validateRegistration(values: Partial<RegisterRequest>, requireBetaFields = true): FieldErrors {
   const errors: FieldErrors = {}
 
   // email
@@ -36,6 +36,20 @@ export function validateRegistration(values: Partial<RegisterRequest>): FieldErr
     errors.role = 'Required'
   } else if (values.role !== 'Student' && values.role !== 'Teacher') {
     errors.role = 'NotAllowed'
+  }
+
+  if (!requireBetaFields) {
+    return errors
+  }
+
+  // invitation code: the server decides whether it is correct
+  if (!values.inviteCode || values.inviteCode.trim() === '') {
+    errors.inviteCode = 'Required'
+  }
+
+  // adult confirmation
+  if (values.adultConfirmed !== true) {
+    errors.adultConfirmed = 'Required'
   }
 
   return errors

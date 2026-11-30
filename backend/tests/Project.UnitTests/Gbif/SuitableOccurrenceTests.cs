@@ -46,13 +46,15 @@ public class SuitableOccurrenceTests
     [Fact]
     public void ToObservation_WithAnApprovedPhoto_StoresThePhoto()
     {
-        var photo = new GbifPhoto("https://photos.example.org/1.jpg", "CC BY-NC 4.0", "https://example.org/photos/1");
+        var photo = new GbifPhoto("https://photos.example.org/1.jpg", "CC BY-NC 4.0", "https://example.org/photos/1", "Jane Photographer", "Some Owner");
 
         var observation = CreateOccurrence().ToObservation(Guid.NewGuid(), Season.Summer, photo);
 
         Assert.Equal("https://photos.example.org/1.jpg", observation.PhotoUrl);
         Assert.Equal("CC BY-NC 4.0", observation.PhotoLicense);
         Assert.Equal("https://example.org/photos/1", observation.PhotoSourceUrl);
+        Assert.Equal("Jane Photographer", observation.PhotoCreator);
+        Assert.Equal("Some Owner", observation.PhotoRightsHolder);
     }
 
     [Fact]
@@ -63,6 +65,8 @@ public class SuitableOccurrenceTests
         Assert.Null(observation.PhotoUrl);
         Assert.Null(observation.PhotoLicense);
         Assert.Null(observation.PhotoSourceUrl);
+        Assert.Null(observation.PhotoCreator);
+        Assert.Null(observation.PhotoRightsHolder);
         Assert.Null(observation.LithuanianName);
     }
 

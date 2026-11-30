@@ -44,4 +44,9 @@ public class Observation
     public string? PhotoLicense { get; set; }
 
     public string? PhotoSourceUrl { get; set; }
+
+    // The credit that the licence of the photo needs: the creator and, separately, the rights holder (FR-028)
+    public string? PhotoCreator { get; set; }
+
+    public string? PhotoRightsHolder { get; set; }
 }

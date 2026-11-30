@@ -1,6 +1,14 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import HintCard from '../components/hintCard'
-import { closeHelp, hintHeading, lastStageLabel, maskedNameCaption, photoAlt, timeLeft } from '../helpers/helpMessage'
+import {
+  closeHelp,
+  hintHeading,
+  lastStageLabel,
+  maskedNameCaption,
+  photoAlt,
+  photoSourceCaption,
+  timeLeft,
+} from '../helpers/helpMessage'
 import type { TaskHelp } from '../types/help'
 
 const help: TaskHelp = {
@@ -12,6 +20,9 @@ const help: TaskHelp = {
       datasetName: 'iNaturalist',
       license: 'CC BY-NC 4.0',
       sourceUrl: 'https://example.org/photos/1',
+      creator: 'Jane Photographer',
+      rightsHolder: 'Some Owner',
+      licenseUrl: 'https://creativecommons.org/licenses/by-nc/4.0/',
     },
   },
   secondStage: [
@@ -39,10 +50,55 @@ describe('HintCard', () => {
     )
   })
 
-  it('shows the caption of the photo with the dataset and the licence', () => {
+  it('shows the creator and the rights holder with their own labels', () => {
     renderCard()
 
-    expect(screen.getByText('Nuotrauka: iNaturalist, licencija CC BY-NC 4.0')).toBeInTheDocument()
+    expect(screen.getByText(/Autorius: Jane Photographer/)).toBeInTheDocument()
+    expect(screen.getByText(/Teisių turėtojas: Some Owner/)).toBeInTheDocument()
+  })
+
+  it('shows the licence as a link to its text and the link to the source', () => {
+    renderCard()
+
+    expect(screen.getByRole('link', { name: 'CC BY-NC 4.0' })).toHaveAttribute(
+      'href',
+      'https://creativecommons.org/licenses/by-nc/4.0/',
+    )
+    expect(screen.getByRole('link', { name: photoSourceCaption })).toHaveAttribute(
+      'href',
+      'https://example.org/photos/1',
+    )
+  })
+
+  it('shows the dataset of the photo', () => {
+    renderCard()
+
+    expect(screen.getByText(/Nuotrauka: iNaturalist/)).toBeInTheDocument()
+  })
+
+  it('does not show the rights holder when the photo has none', () => {
+    const photo = { ...help.firstStage.photo!, rightsHolder: null }
+
+    renderCard('first', 45, vi.fn(), { ...help, firstStage: { ...help.firstStage, photo } })
+
+    expect(screen.getByText(/Autorius: Jane Photographer/)).toBeInTheDocument()
+    expect(screen.queryByText(/Teisių turėtojas/)).not.toBeInTheDocument()
+  })
+
+  it('shows a CC0 photo without a creator and without the creator line', () => {
+    const photo = {
+      ...help.firstStage.photo!,
+      creator: null,
+      rightsHolder: null,
+      license: 'CC0 1.0',
+      licenseUrl: 'https://creativecommons.org/publicdomain/zero/1.0/',
+    }
+
+    renderCard('first', 45, vi.fn(), { ...help, firstStage: { ...help.firstStage, photo } })
+
+    expect(screen.getByRole('img', { name: photoAlt })).toBeInTheDocument()
+    expect(screen.queryByText(/Autorius/)).not.toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'CC0 1.0' })).toBeInTheDocument()
   })
 
   it('does not name the species in the description of the photo', () => {

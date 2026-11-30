@@ -1,0 +1,33 @@
+# DOMAIN and PHOTO_HOST come from deploy/.env (passed as environment variables by Compose).
+# Caddy gets the certificate and redirects HTTP to HTTPS automatically.
+{$DOMAIN} {
+	# BETA: no indexing for every answer (pages, files and /api). Remove this line at the public launch
+	# (docs/deployment.md, "Before the public launch"). It is not access control.
+	header X-Robots-Tag "noindex, nofollow"
+
+	# The readiness check is for the container health check only.
+	handle /api/health/ready* {
+		respond 404
+	}
+
+	# The API sets its own headers (feature 026); they pass unchanged.
+	@api path /api /api/*
+	handle @api {
+		reverse_proxy api:8080
+	}
+
+	# The React build. Unknown paths return index.html (client-side routes).
+	handle {
+		root * /srv
+		try_files {path} /index.html
+
+		header {
+			Strict-Transport-Security "max-age=31536000"
+			Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob: https://tile.openstreetmap.org https://{$PHOTO_HOST}; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+			X-Content-Type-Options "nosniff"
+			Referrer-Policy "strict-origin-when-cross-origin"
+		}
+
+		file_server
+	}
+}

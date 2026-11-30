@@ -39,6 +39,8 @@ public record SuitableOccurrence(
         SpeciesKey = SpeciesKey,
         PhotoUrl = photo?.Url,
         PhotoLicense = photo?.License,
-        PhotoSourceUrl = photo?.SourceUrl
+        PhotoSourceUrl = photo?.SourceUrl,
+        PhotoCreator = photo?.Creator,
+        PhotoRightsHolder = photo?.RightsHolder
     };
 }

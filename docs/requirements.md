@@ -334,7 +334,7 @@ User interface texts are in Lithuanian (NFR-011). Where a requirement quotes an 
 
 - **FR-062:** All student-facing content of a GBIF task (questions, answer options, species names where they are known, hints, seasons, months, buttons, messages, field labels) MUST be in Lithuanian; a Lithuanian species name MUST come from GBIF and MUST NOT be invented.
 
-- **FR-063:** The system MUST show a photo of an observation only if its licence and address are allowed (VT-032) and MUST show the licence and the source of the photo.
+- **FR-063:** The system MUST show a photo of an observation only if its licence and address are allowed (VT-032) and MUST show the licence (with a link to its text), the creator and the source of the photo (changed in feature 027: the creator is required for CC BY and CC BY-NC; the rights holder is shown separately and never replaces the creator).
 
 - **FR-064:** The system MUST show the dataset name, the licence and the link to the GBIF record in a collapsible block “Šaltinis ir licencija” (Source and licence) of the observation card.
 
@@ -530,7 +530,7 @@ Use clear statements that identify who or what is affected by the rule.
 
 - **VT-031:** The first stage of the help lasts 60 seconds; after it the second stage is shown and stays. The time starts once, when the student presses “Pagalba” for the first time, and keeps counting while the card is closed; the card can be closed and opened any number of times. The state of the help is not carried to another task.
 
-- **VT-032:** A photo is used only if its address is https from an allowed host, its licence is CC0, CC BY or CC BY-NC and it has a link to its source page that starts with https. The author name is not stored; the licence and the link to the source page of the photo are shown.
+- **VT-032:** A photo is used only if its address is https from an allowed host, its licence is CC0, CC BY or CC BY-NC and it has a link to its source page that starts with https. For CC BY and CC BY-NC the creator (GBIF `creator`) is required; the creator and the rights holder (GBIF `rightsHolder`) are stored and shown as two separate values, each up to 200 characters; a photo without a required creator is not used (changed in feature 027).
 
 - **VT-033:** Hidden letters: the first letter of each word and all other characters stay; the letters with index 1, 4, 7… of a word are replaced by “_”; the result is always the same for the same name.
 

@@ -19,6 +19,15 @@ export const messages = {
       Required: 'Pasirinkite rolę.',
       NotAllowed: 'Pasirinkite rolę.',
     },
+    inviteCode: {
+      Required: 'Įveskite kvietimo kodą.',
+      Invalid: 'Kvietimo kodas neteisingas.',
+      Closed: 'Registracija šiuo metu uždaryta.',
+      TooLong: 'Kvietimo kodas per ilgas.',
+    },
+    adultConfirmed: {
+      Required: 'Patvirtinkite, kad esate pilnametis.',
+    },
   },
 
   server: {

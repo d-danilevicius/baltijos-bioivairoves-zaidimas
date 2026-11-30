@@ -21,6 +21,8 @@ public class ObservationConfiguration : IEntityTypeConfiguration<Observation>
         builder.Property(o => o.PhotoUrl).HasMaxLength(500);
         builder.Property(o => o.PhotoLicense).HasMaxLength(50);
         builder.Property(o => o.PhotoSourceUrl).HasMaxLength(500);
+        builder.Property(o => o.PhotoCreator).HasMaxLength(200);
+        builder.Property(o => o.PhotoRightsHolder).HasMaxLength(200);
 
         // One GBIF record is stored once for a class
         builder.HasIndex(o => new { o.ClassId, o.GbifKey }).IsUnique();

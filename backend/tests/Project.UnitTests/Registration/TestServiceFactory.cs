@@ -6,6 +6,8 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Hosting.Internal;
 using Microsoft.Extensions.Logging;
 using Project.Api.Data;
 using Project.Api.Entities;
@@ -73,6 +75,9 @@ internal class TestServiceFactory : IDisposable
         var dbName = Guid.NewGuid().ToString();
         services.AddDbContext<ApplicationDbContext>(opts =>
             opts.UseInMemoryDatabase(databaseName: dbName));
+
+        // The registration gate needs the environment; the open registration of Development is used
+        services.AddSingleton<IHostEnvironment>(new HostingEnvironment { EnvironmentName = Environments.Development });
 
         // Identity and application services
         services.AddProjectIdentity(new ConfigurationBuilder().Build());

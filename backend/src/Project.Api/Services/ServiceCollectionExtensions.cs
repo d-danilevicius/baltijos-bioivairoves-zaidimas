@@ -15,6 +15,7 @@ public static class ServiceCollectionExtensions
     public static IServiceCollection AddProjectIdentity(this IServiceCollection services, IConfiguration configuration)
     {
         services.AddSecuritySettings(configuration);
+        services.Configure<RegistrationOptions>(configuration.GetSection(RegistrationOptions.SectionName));
 
         services.AddIdentity<ApplicationUser, IdentityRole>(options =>
         {
@@ -53,6 +54,7 @@ public static class ServiceCollectionExtensions
 
     public static IServiceCollection AddApplicationServices(this IServiceCollection services)
     {
+        services.AddSingleton<RegistrationGate>();
         services.AddScoped<IRegistrationService, RegistrationService>();
         services.AddScoped<IActionLogWriter, ActionLogWriter>();
         services.AddSingleton<AccessDeniedThrottle>();

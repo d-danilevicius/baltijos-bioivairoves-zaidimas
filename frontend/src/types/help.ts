@@ -3,6 +3,9 @@ export interface HelpPhoto {
   datasetName: string | null
   license: string
   sourceUrl: string | null
+  creator: string | null
+  rightsHolder: string | null
+  licenseUrl: string | null
 }
 
 export interface HelpFirstStage {

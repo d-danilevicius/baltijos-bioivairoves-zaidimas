@@ -50,14 +50,14 @@ Features 004–022 are not implemented yet. Where a risk belongs to a later feat
 - **Risk:** open CORS, unencrypted traffic, exposed documentation or secrets in configuration.
 - **Application area:** `Program.cs`, `appsettings.json`, `.gitignore`, `docker-compose.yml`.
 - **Existing protection:**
-  - CORS allows only the origins from `Cors:AllowedOrigins` (the local frontend `http://localhost:5173`); there is no `AllowAnyOrigin`.
+  - CORS allows only the origins from `Cors:AllowedOrigins`, which is empty by default (feature 027): the frontend and the API use one origin (Caddy in production, the Vite proxy in development); there is no `AllowAnyOrigin`. `CorsTests` check Production and Development.
   - `UseHttpsRedirection` is enabled and `UseHsts` is used outside Development.
   - The authentication cookie is `HttpOnly`, `Secure` (always) and `SameSite=Lax`.
   - The OpenAPI document and the Scalar page are mapped only in Development (production returns 404).
   - `.env`, `appsettings.Development.json`, `appsettings.Local.json` and `secrets.json` are in `.gitignore`. The connection string is kept in .NET user secrets. `.env.example` contains only a placeholder.
   - (Feature 026) The production environment does not start when `AllowedHosts` is empty or contains `*`, or when the Data Protection key folder is not usable. The security settings (lockout, request limits, session times, trusted proxies) are checked at the start; a zero, negative or out of range value stops the start. The responses of `/api` have `X-Content-Type-Options`, `Referrer-Policy`, `Content-Security-Policy` and `X-Frame-Options`.
   - (Feature 026) `X-Forwarded-For` and `X-Forwarded-Proto` are trusted only from the proxies and networks listed in `ForwardedHeaders`; with empty lists nothing is trusted.
-- **Remaining limitation:** `AllowedHosts` is `*` in `appsettings.json` for development (production refuses it). The production origin and host names, the headers of the web pages (CSP, HSTS, `Referrer-Policy: strict-origin-when-cross-origin`) and the restriction of `/api/health/ready` to the internal network belong to the deployment feature.
+- **Remaining limitation:** `AllowedHosts` is `*` in `appsettings.json` for development (production refuses it). The production origin and host names, the headers of the web pages (CSP, HSTS, `Referrer-Policy: strict-origin-when-cross-origin`) and the restriction of `/api/health/ready` to the internal network are set by the deployment (feature 027: `deploy/web/Caddyfile`, `deploy/docker-compose.yml`); the checks on the real server are listed in `docs/deployment.md` (section 11).
 - **Verification:** `GetOpenApiDocument_InProduction_ReturnsNotFound`, `ProductionConfigurationCheckTests`, `SecuritySettingsTests`, `ForwardedHeadersTests`, `HealthAndConfigurationTests`, cookie flag assertions in `LoginEndpointTests` and `SessionTimeTests`, `git ls-files | grep -i "env\|secret\|appsettings"` shows only `.env.example` and `appsettings.json`.
 
 ### 3.3 Software Supply Chain Failures
@@ -78,7 +78,7 @@ Features 004–022 are not implemented yet. Where a risk belongs to a later feat
 - **Application area:** ASP.NET Core Identity, cookie authentication.
 - **Existing protection:** passwords are hashed by the ASP.NET Core Identity password hasher; there is no custom cryptography. The cookie is protected by ASP.NET Core Data Protection and sent only over HTTPS (`Secure`).
 - **Existing protection (feature 026):** the Data Protection keys are stored in the folder `DataProtection:KeysPath` with a fixed application name; the production environment does not start without a usable folder, and a restart with the same folder keeps the sessions valid.
-- **Remaining limitation:** the keys are not encrypted at rest. The folder, its permissions and its backup belong to the deployment feature.
+- **Remaining limitation:** the keys are not encrypted at rest. The folder is the volume `api-keys` (owner `app`, mode 700, feature 027); the database backup is encrypted with `rclone crypt` (`docs/deployment.md`); the keys themselves are not backed up (their loss only ends the sessions).
 - **Verification:** code review (`ServiceCollectionExtensions.cs`, `AuthenticationCookieExtensions.cs`); no password column other than Identity's `PasswordHash`.
 
 ### 3.5 Injection
@@ -106,6 +106,7 @@ Features 004–022 are not implemented yet. Where a risk belongs to a later feat
   - Logout removes the cookie and updates the security stamp of the user; the next protected request returns 401.
   - The password length is 8–128 characters; the login e-mail is limited to 254 and the password to 128 characters.
   - (Feature 026) Five wrong passwords lock the account for 15 minutes (Identity lockout). The answer of a locked account is the same `401 InvalidCredentials`; the real reason is only in the action log (`Login.LockedOut`). Login, registration and class join have separate request limits per client address (`429` with `Retry-After`).
+  - (Feature 027) The BETA registration needs an invitation code (`Registration:InviteCode`) and an adult confirmation. The server compares the code in constant time, does not write it to a log or a response, and closes the registration in Production when the code is not set.
   - (Feature 026) The standard Identity security stamp validation was found overwritten by the cookie events of the application, so it did not run. It is restored: the cookie is checked every 5 minutes, together with the absolute time limit.
 - **Remaining limitation:**
   - An attacker who knows an e-mail can lock the account for 15 minutes with wrong passwords; the request limit slows this down. There is no unlock by e-mail.
@@ -114,7 +115,8 @@ Features 004–022 are not implemented yet. Where a risk belongs to a later feat
   - The inactivity time is not exact: a gap of less than 10 minutes between requests always keeps the session, a gap of more than 15 minutes always ends it, and a gap from 10 to 15 minutes depends on the last renewal of the cookie.
   - After a logout a copy of the cookie can still work until the next security stamp check (at most 5 minutes). When the update of the stamp fails, the failure is logged and the copy can stay valid until its inactivity or absolute end. A blocked account ends its sessions only when the block action updates the stamp (feature 021).
   - The request limits are counted in the memory of one process and per client address; behind a proxy the address is correct only when the proxy is listed.
-- **Verification:** `LoginEndpointTests` (wrong password, blocked user, cookie flags, logout, session expiry after 14 and 16 minutes), `LoginLockoutEndpointTests`, `LoginLockoutTests`, `RequestLimitTests`, `SessionTimeTests`, `SecurityStampTests`, `LoginContractTests`, `AuthMeEndpointTests`.
+  - One shared invitation code can be passed on; it is not a proof of identity or of age. The comparison hides the content of the code but not its length. A leaked code is replaced by editing `deploy/.env` (`docs/deployment.md`, section 13).
+- **Verification:** `RegistrationGateTests`, `RegistrationInviteTests`, `LoginEndpointTests` (wrong password, blocked user, cookie flags, logout, session expiry after 14 and 16 minutes), `LoginLockoutEndpointTests`, `LoginLockoutTests`, `RequestLimitTests`, `SessionTimeTests`, `SecurityStampTests`, `LoginContractTests`, `AuthMeEndpointTests`.
 
 ### 3.8 Software or Data Integrity Failures
 - **Risk:** unreviewed or unverified code reaches `main`.
@@ -140,7 +142,7 @@ Features 004–022 are not implemented yet. Where a risk belongs to a later feat
 
 ## 4. Validation of input
 
-Registration (`RegisterRequest`) is validated on the server with data annotations: required fields, e-mail format and length (254), user name 3–30 characters (letters, digits, `_`), password length 8–128 and the allowed roles. Invalid data returns `400` with error codes instead of an exception. Login (`LoginRequest`) is validated with `[Required]` and length limits (e-mail 254, password 128, error `TooLong`); there is no format check of the e-mail. Features that accept identifiers, query parameters or files must add the same server-side checks (identifier range, file type and size).
+Registration (`RegisterRequest`) is validated on the server with data annotations: required fields, e-mail format and length (254), user name 3–30 characters (letters, digits, `_`), password length 8–128, the allowed roles and the length of the invitation code (100); the registration gate then checks the code and the adult confirmation (feature 027). Invalid data returns `400` with error codes instead of an exception. Login (`LoginRequest`) is validated with `[Required]` and length limits (e-mail 254, password 128, error `TooLong`); there is no format check of the e-mail. Features that accept identifiers, query parameters or files must add the same server-side checks (identifier range, file type and size).
 **Verification:** `RegisterRequestValidationTests`, `RegistrationEndpointTests`, `LoginContractTests`.
 
 ## 5. Summary of remaining limitations
@@ -153,6 +155,7 @@ Registration (`RegisterRequest`) is validated on the server with data annotation
 | A copy of the cookie can work until the next security stamp check after a logout; a blocked account ends its sessions only when the block action updates the stamp | Feature 026 (mechanism), feature 021 (block action) |
 | 401 events are not logged | Not planned |
 | Login is exempt from the antiforgery check (login CSRF, accepted risk) | Recorded in `specs/002-login/research.md` |
-| Production host names, HTTPS certificate, key folder permissions and backup, the headers of the web pages, restriction of `/api/health/ready` | Deployment |
+| Production host names, HTTPS certificate, key folder permissions and backup, the headers of the web pages, restriction of `/api/health/ready` | Feature 027 (configuration and scripts); the checks on the real server in the final production test (`docs/deployment.md`, section 11) |
+| `X-Robots-Tag: noindex, nofollow` only asks search engines not to index the BETA site; it is not access control | Feature 027; removed at the public launch (`docs/deployment.md`, section 13) |
 | Dependency scan is manual | To be added to CI when time allows |
 | Photo metadata removal and protected species coordinates | Features 013 and 015 |
