@@ -61,7 +61,8 @@ describe('PageLayout', () => {
   })
 
   describe('BETA notice and footer', () => {
-    const betaNotice = 'Bandomoji versija (BETA). Projektas kuriamas ir testuojamas. Nenaudokite savo asmeninių duomenų.'
+    const betaNotice =
+      'Bandomoji versija (BETA). Projektas kuriamas ir testuojamas. Nenaudokite savo asmeninių duomenų.'
 
     it('shows the BETA notice once to a visitor', () => {
       render(

@@ -1,5 +1,13 @@
 import { Link } from 'react-router-dom'
-import { aboutLink, contactEmail, contactsLink, footerBrand, footerProject, licencesLink, privacyLink } from '../helpers/siteMessage'
+import {
+  aboutLink,
+  contactEmail,
+  contactsLink,
+  footerBrand,
+  footerProject,
+  licencesLink,
+  privacyLink,
+} from '../helpers/siteMessage'
 
 export default function SiteFooter() {
   return (

@@ -13,8 +13,7 @@ export const photoSourceCaption = 'Nuotraukos šaltinis'
 
 export const timeLeft = (seconds: number) => `Liko ${seconds} s`
 
-export const photoCaption = (datasetName: string | null) =>
-  datasetName ? `Nuotrauka: ${datasetName}` : 'Nuotrauka'
+export const photoCaption = (datasetName: string | null) => (datasetName ? `Nuotrauka: ${datasetName}` : 'Nuotrauka')
 export const creatorLine = (creator: string) => `Autorius: ${creator}`
 export const rightsHolderLine = (rightsHolder: string) => `Teisių turėtojas: ${rightsHolder}`
 export const licenceLabel = 'Licencija:'

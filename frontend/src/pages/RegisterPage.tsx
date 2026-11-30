@@ -51,7 +51,14 @@ export default function RegisterPage({ showBetaFields = showBetaRegistrationFiel
 
     setFieldErrors({})
     setLoading(true)
-    const req: RegisterRequest = { email, userName, password, role: role as 'Student' | 'Teacher', inviteCode, adultConfirmed }
+    const req: RegisterRequest = {
+      email,
+      userName,
+      password,
+      role: role as 'Student' | 'Teacher',
+      inviteCode,
+      adultConfirmed,
+    }
     const res = await registerUser(req)
     setLoading(false)
 
@@ -144,7 +151,11 @@ export default function RegisterPage({ showBetaFields = showBetaRegistrationFiel
                 error={fieldErrors.inviteCode}
                 autoComplete="off"
               />
-              <AdultConfirmation checked={adultConfirmed} onChange={setAdultConfirmed} error={fieldErrors.adultConfirmed} />
+              <AdultConfirmation
+                checked={adultConfirmed}
+                onChange={setAdultConfirmed}
+                error={fieldErrors.adultConfirmed}
+              />
             </>
           )}
 

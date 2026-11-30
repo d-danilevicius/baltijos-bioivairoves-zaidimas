@@ -34,7 +34,10 @@ describe('public routes', () => {
     ['/about', 'Apie BioBaltija'],
     ['/privacy', 'Asmens duomenys'],
   ])('%s opens for a logged-in user in the same way', (path, heading) => {
-    vi.mocked(getCurrentUser).mockResolvedValue({ status: 200, body: { id: '1', userName: 'Jonas', email: 'jonas@example.com', role: 'Teacher' } })
+    vi.mocked(getCurrentUser).mockResolvedValue({
+      status: 200,
+      body: { id: '1', userName: 'Jonas', email: 'jonas@example.com', role: 'Teacher' },
+    })
     renderAt(path)
 
     expect(screen.getByRole('heading', { name: heading })).toBeInTheDocument()

@@ -86,7 +86,13 @@ describe('HintCard', () => {
   })
 
   it('shows a CC0 photo without a creator and without the creator line', () => {
-    const photo = { ...help.firstStage.photo!, creator: null, rightsHolder: null, license: 'CC0 1.0', licenseUrl: 'https://creativecommons.org/publicdomain/zero/1.0/' }
+    const photo = {
+      ...help.firstStage.photo!,
+      creator: null,
+      rightsHolder: null,
+      license: 'CC0 1.0',
+      licenseUrl: 'https://creativecommons.org/publicdomain/zero/1.0/',
+    }
 
     renderCard('first', 45, vi.fn(), { ...help, firstStage: { ...help.firstStage, photo } })
 

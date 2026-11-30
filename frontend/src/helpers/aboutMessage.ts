@@ -17,7 +17,9 @@ export const aboutSections: InfoSectionContent[] = [
   {
     id: 'trial',
     title: 'Bandomoji versija (BETA)',
-    paragraphs: ['Projektas šiuo metu kuriamas ir testuojamas. Galimi veikimo sutrikimai, turinio ir funkcionalumo pakeitimai.'],
+    paragraphs: [
+      'Projektas šiuo metu kuriamas ir testuojamas. Galimi veikimo sutrikimai, turinio ir funkcionalumo pakeitimai.',
+    ],
   },
   {
     id: 'data-sources',

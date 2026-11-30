@@ -3,7 +3,14 @@ import type { RegisterRequest } from '../types/auth'
 
 describe('validateRegistration', () => {
   it('accepts valid values', () => {
-    const v = { email: 'a@b.com', userName: 'user_12', password: 'Password123', role: 'Student' as const, inviteCode: 'code-1', adultConfirmed: true }
+    const v = {
+      email: 'a@b.com',
+      userName: 'user_12',
+      password: 'Password123',
+      role: 'Student' as const,
+      inviteCode: 'code-1',
+      adultConfirmed: true,
+    }
     const errors = validateRegistration(v)
     expect(errors).toEqual({})
   })
