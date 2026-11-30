@@ -7,11 +7,11 @@ import * as api from '../api/authApi'
 import { tooManyRequests } from '../helpers/tooManyRequestsMessage'
 import { messages } from '../helpers/registrationMessage'
 
-function renderWithRoutes() {
+function renderWithRoutes(showBetaFields = true) {
   return render(
     <MemoryRouter initialEntries={['/register']}>
       <Routes>
-        <Route path="/register" element={<RegisterPage />} />
+        <Route path="/register" element={<RegisterPage showBetaFields={showBetaFields} />} />
         <Route path="/login" element={<LoginPage />} />
       </Routes>
     </MemoryRouter>,
@@ -200,5 +200,37 @@ describe('RegisterPage', () => {
 
     expect(await screen.findByText(text)).toBeInTheDocument()
     expect((screen.getByLabelText(/El. paštas/) as HTMLInputElement).value).toBe('a@b.com')
+  })
+
+  describe('while the invitation fields are hidden', () => {
+    it('does not show the invitation code, the adult confirmation and their note', () => {
+      renderWithRoutes(false)
+
+      expect(screen.queryByLabelText(/Kvietimo kodas/)).not.toBeInTheDocument()
+      expect(screen.queryByRole('checkbox', { name: /pilnametis/i })).not.toBeInTheDocument()
+      expect(screen.queryByText(/skirtas pilnamečiams/)).not.toBeInTheDocument()
+    })
+
+    it('validates the other fields without asking for the hidden ones', async () => {
+      const mock = vi.spyOn(api, 'registerUser')
+      renderWithRoutes(false)
+      await userEvent.click(screen.getByRole('button', { name: /Registruotis/i }))
+
+      expect(await screen.findByText(messages.field.email.Required)).toBeInTheDocument()
+      expect(screen.queryByText(messages.field.inviteCode.Required)).not.toBeInTheDocument()
+      expect(mock).not.toHaveBeenCalled()
+    })
+
+    it('shows the closed registration text at the top when the server closes the registration', async () => {
+      vi.spyOn(api, 'registerUser').mockResolvedValue({ status: 400, body: { errors: { inviteCode: ['Closed'] } } })
+      renderWithRoutes(false)
+      await userEvent.type(screen.getByLabelText(/El. paštas/), 'a@b.com')
+      await userEvent.type(screen.getByLabelText(/Naudotojo vardas/), 'user1')
+      await userEvent.type(screen.getByLabelText(/Slaptažodis/), 'Password123')
+      await userEvent.click(screen.getByLabelText(/Mokinys/))
+      await userEvent.click(screen.getByRole('button', { name: /Registruotis/i }))
+
+      expect(await screen.findByRole('alert')).toHaveTextContent(messages.field.inviteCode.Closed)
+    })
   })
 })

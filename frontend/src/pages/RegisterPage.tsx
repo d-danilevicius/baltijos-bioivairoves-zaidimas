@@ -13,8 +13,11 @@ import type { RegisterRequest } from '../types/auth'
 import { useNavigate } from 'react-router-dom'
 import { HttpStatus } from '../helpers/httpStatus'
 import { tooManyRequests } from '../helpers/tooManyRequestsMessage'
+import { showBetaRegistrationFields } from '../helpers/betaRegistration'
 
-export default function RegisterPage() {
+type RegisterPageProps = { showBetaFields?: boolean }
+
+export default function RegisterPage({ showBetaFields = showBetaRegistrationFields }: RegisterPageProps) {
   const [email, setEmail] = useState('')
   const [userName, setUserName] = useState('')
   const [password, setPassword] = useState('')
@@ -31,7 +34,7 @@ export default function RegisterPage() {
     setTopError(undefined)
 
     const values: Partial<RegisterRequest> = { email, userName, password, role, inviteCode, adultConfirmed }
-    const errs = validateRegistration(values)
+    const errs = validateRegistration(values, showBetaFields)
     if (Object.keys(errs).length > 0) {
       const mapped: Record<string, string> = {}
       for (const k of Object.keys(errs)) {
@@ -86,7 +89,8 @@ export default function RegisterPage() {
         m[key] = messageFor(k, codes?.[0]) ?? ''
       }
       setFieldErrors(m)
-      setTopError(messages.formNotSubmitted)
+      // the invitation code field is hidden: its error is shown at the top
+      setTopError(!showBetaFields && m.inviteCode ? m.inviteCode : messages.formNotSubmitted)
       return
     }
 
@@ -130,15 +134,19 @@ export default function RegisterPage() {
             autoComplete="new-password"
           />
           <RoleChoice value={role} onChange={setRole} error={fieldErrors.role} />
-          <TextField
-            id="inviteCode"
-            label="Kvietimo kodas"
-            value={inviteCode}
-            onChange={setInviteCode}
-            error={fieldErrors.inviteCode}
-            autoComplete="off"
-          />
-          <AdultConfirmation checked={adultConfirmed} onChange={setAdultConfirmed} error={fieldErrors.adultConfirmed} />
+          {showBetaFields && (
+            <>
+              <TextField
+                id="inviteCode"
+                label="Kvietimo kodas"
+                value={inviteCode}
+                onChange={setInviteCode}
+                error={fieldErrors.inviteCode}
+                autoComplete="off"
+              />
+              <AdultConfirmation checked={adultConfirmed} onChange={setAdultConfirmed} error={fieldErrors.adultConfirmed} />
+            </>
+          )}
 
           <Button type="submit" disabled={loading} fullWidth>
             Registruotis

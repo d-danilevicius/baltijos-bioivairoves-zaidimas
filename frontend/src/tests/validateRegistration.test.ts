@@ -47,4 +47,12 @@ describe('validateRegistration', () => {
     expect(validateRegistration({ adultConfirmed: false }).adultConfirmed).toBe('Required')
     expect(validateRegistration({ adultConfirmed: true }).adultConfirmed).toBeUndefined()
   })
+
+  it('does not ask for the invitation code and the adult confirmation when they are hidden', () => {
+    const errors = validateRegistration({}, false)
+
+    expect(errors.inviteCode).toBeUndefined()
+    expect(errors.adultConfirmed).toBeUndefined()
+    expect(errors.email).toBe('Required')
+  })
 })
