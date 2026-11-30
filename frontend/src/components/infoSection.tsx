@@ -5,7 +5,6 @@ export type InfoSectionContent = {
   title: string
   paragraphs: string[]
   links?: InfoLink[]
-  details?: { summary: string; paragraphs: string[] }
 }
 
 export default function InfoSection({ section }: { section: InfoSectionContent }) {
@@ -21,16 +20,6 @@ export default function InfoSection({ section }: { section: InfoSectionContent }
           {text}
         </p>
       ))}
-      {section.details && (
-        <details className="mb-2">
-          <summary className="cursor-pointer font-semibold">{section.details.summary}</summary>
-          {section.details.paragraphs.map((text) => (
-            <p key={text} className="mt-2">
-              {text}
-            </p>
-          ))}
-        </details>
-      )}
       {section.links && (
         <ul className="mb-2 list-disc pl-6">
           {section.links.map((link) => (

@@ -20,17 +20,8 @@ export const privacySections: InfoSectionContent[] = [
     id: 'cookies',
     title: 'Slapukai',
     paragraphs: [
-      'BioBaltija svetainėje naudojami tik būtinieji slapukai ir naršyklės saugykla, užtikrinantys tinkamą ir saugų svetainės veikimą.',
-      'Slapukus galite valdyti savo naršyklės nustatymuose. Juos išjungus, kai kurios svetainės funkcijos gali neveikti.',
+      'BioBaltija svetainėje naudojami tik būtinieji slapukai, reikalingi tinkamam ir saugiam svetainės veikimui.',
       'Reklamos, analitikos ir naudotojų sekimo slapukų nenaudojame.',
     ],
-    details: {
-      summary: 'Slapukų paskirtis ir galiojimo trukmė',
-      paragraphs: [
-        'Prisijungimo slapukas – leidžia likti prisijungus. Galioja iki 15 minučių neveiklumo, daugiausia 2 valandas.',
-        'Saugumo slapukas – skirtas saugumui užtikrinti. Galioja, kol uždaroma naršyklė.',
-        'Naršyklės laikinoji atmintis – skirta pranešti apie sesijos pabaigą. Išvaloma uždarius kortelę.',
-      ],
-    },
   },
 ]

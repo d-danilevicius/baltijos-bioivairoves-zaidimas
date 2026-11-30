@@ -354,9 +354,21 @@ The application is published as a trial version for invited adult testers (featu
 
 `frontend/public/THIRD_PARTY_NOTICES.txt` is copied by the build to the root of the site and served by Caddy at `/THIRD_PARTY_NOTICES.txt` as plain text. It is linked from `/about`. Update it when a browser library is added or changed.
 
+### Cookies and browser storage (source for the final privacy policy)
+
+The page `/privacy` shows only two sentences: only the necessary cookies are used, and there are no advertising, analytics or tracking cookies. The facts below are checked in the code and are kept here for the final privacy policy.
+
+| Item | Purpose | Duration |
+|---|---|---|
+| Login cookie (ASP.NET Core Identity) | keeps the user logged in | ends after 15 minutes without activity (`Session:InactivityMinutes`), at most 2 hours after the login (`Session:AbsoluteHours`) |
+| Request forgery protection cookie (ASP.NET Core antiforgery) | protects the forms against forged requests | ends when the browser is closed |
+| Browser session storage (`sessionStorage`, one marker) | tells the user that the session has ended | cleared when the tab is closed |
+
+Not used: advertising, analytics and tracking cookies. External servers (OpenStreetMap map tiles and the photo host) receive the IP address of the visitor when the map and the photos are loaded.
+
 ### Before the public launch
 
-- [ ] Fill the facts of `/about` that show “Bus papildyta prieš viešą paleidimą.”: data controller, contact e-mail, copyright holder, recipients of the data (including the backup storage), retention period and legal basis.
+- [ ] Complete the privacy information of `/privacy` before real users register: data controller, legal basis for each purpose, retention periods, recipients of the data and transfers outside the EEA (including the backup storage and the hosting), how a request to delete data is carried out, and the copyright holder. Registration stays closed in production (`Registration__InviteCode` empty) until this is done.
 - [ ] Legal check of the name “BioBaltija”.
 - [ ] Confirm the copyright holder and the rules of the college about the project.
 - [ ] Set up the encrypted off-site backup storage with the cron jobs (section 8) and complete a restore check (section 9) before testers register.
