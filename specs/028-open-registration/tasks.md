@@ -29,5 +29,5 @@ Do the tasks in order. Each phase depends on the previous one. Tests are written
 ## Verification (depends on: Implementation)
 
 - [x] T011 Run `dotnet build backend/Project.slnx`, `dotnet test backend/Project.slnx`, `npm run lint`, `npm run format:check`, `npm test` and `npm run build`
-- [ ] T012 Check `docker compose config` with `REGISTRATION_OPEN` not set (`false`) and set to `true`
-- [ ] T013 Review `git diff` and open the Pull Request with the separate AI review evidence; the setting stays `false` until the owner opens the registration on the server
+- [x] T012 Check `docker compose config` with `REGISTRATION_OPEN` not set (`false`) and set to `true`
+- [x] T013 Review `git diff` and open the Pull Request with the separate AI review evidence; the setting stays `false` until the owner opens the registration on the server
