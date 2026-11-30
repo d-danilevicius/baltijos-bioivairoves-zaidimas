@@ -6,21 +6,28 @@ using Project.Api.DTOs.Requests;
 
 namespace Project.Api.Services;
 
-// Decides whether a registration may continue: the invitation code and the adult confirmation (feature 027)
+// Decides whether a registration may continue: the invitation code and the adult confirmation (feature 027), or open (feature 028)
 public class RegistrationGate
 {
     private readonly string _configuredCode;
+    private readonly bool _isOpen;
     private readonly bool _isProduction;
 
     public RegistrationGate(IOptions<RegistrationOptions> options, IHostEnvironment environment)
     {
         _configuredCode = options.Value.InviteCode?.Trim() ?? string.Empty;
+        _isOpen = options.Value.Open;
         _isProduction = environment.IsProduction();
     }
 
     // Returns the errors of the registration, or null when it may continue
     public Dictionary<string, string[]>? Check(RegisterRequest request)
     {
+        if (_isOpen)
+        {
+            return null;
+        }
+
         if (_configuredCode.Length == 0)
         {
             return _isProduction ? Error("inviteCode", "Closed") : null;

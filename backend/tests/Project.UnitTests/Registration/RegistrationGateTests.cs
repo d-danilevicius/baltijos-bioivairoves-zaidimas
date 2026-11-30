@@ -19,8 +19,8 @@ public class RegistrationGateTests
         public IFileProvider ContentRootFileProvider { get; set; } = new NullFileProvider();
     }
 
-    private static RegistrationGate CreateGate(string environment, string configuredCode) =>
-        new(Options.Create(new RegistrationOptions { InviteCode = configuredCode }), new TestEnvironment(environment));
+    private static RegistrationGate CreateGate(string environment, string configuredCode, bool open = false) =>
+        new(Options.Create(new RegistrationOptions { InviteCode = configuredCode, Open = open }), new TestEnvironment(environment));
 
     private static RegisterRequest CreateRequest(string inviteCode, bool adultConfirmed) => new()
     {
@@ -115,5 +115,55 @@ public class RegistrationGateTests
         Assert.NotNull(errors);
         Assert.Single(errors);
         Assert.True(errors.ContainsKey("inviteCode"));
+    }
+
+    [Theory]
+    [InlineData("Production")]
+    [InlineData("Development")]
+    public void Check_WhenOpenAndNoCodeIsConfigured_AllowsRegistrationWithoutCodeAndConfirmation(string environment)
+    {
+        var gate = CreateGate(environment, string.Empty, open: true);
+
+        var errors = gate.Check(CreateRequest(string.Empty, false));
+
+        Assert.Null(errors);
+    }
+
+    [Theory]
+    [InlineData("Production", "wrong-code", false)]
+    [InlineData("Production", "", false)]
+    [InlineData("Development", "wrong-code", true)]
+    public void Check_WhenOpenAndACodeIsConfigured_IgnoresTheCodeAndTheAdultConfirmation(string environment, string requestCode, bool adultConfirmed)
+    {
+        var gate = CreateGate(environment, InviteCode, open: true);
+
+        var errors = gate.Check(CreateRequest(requestCode, adultConfirmed));
+
+        Assert.Null(errors);
+    }
+
+    [Fact]
+    public void Check_WhenOpenIsFalseInProductionWithoutCode_ClosesRegistration()
+    {
+        var gate = CreateGate(Environments.Production, string.Empty, open: false);
+
+        var errors = gate.Check(CreateRequest(string.Empty, true));
+
+        Assert.NotNull(errors);
+        Assert.Equal(new[] { "Closed" }, errors["inviteCode"]);
+    }
+
+    [Fact]
+    public void Check_WhenOpenIsFalseAndACodeIsConfigured_StillRequiresTheCodeAndTheAdultConfirmation()
+    {
+        var gate = CreateGate(Environments.Production, InviteCode, open: false);
+
+        var wrongCode = gate.Check(CreateRequest("wrong-code", true));
+        var noConfirmation = gate.Check(CreateRequest(InviteCode, false));
+
+        Assert.NotNull(wrongCode);
+        Assert.Equal(new[] { "Invalid" }, wrongCode["inviteCode"]);
+        Assert.NotNull(noConfirmation);
+        Assert.Equal(new[] { "Required" }, noConfirmation["adultConfirmed"]);
     }
 }

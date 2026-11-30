@@ -15,7 +15,10 @@ public static class ServiceCollectionExtensions
     public static IServiceCollection AddProjectIdentity(this IServiceCollection services, IConfiguration configuration)
     {
         services.AddSecuritySettings(configuration);
-        services.Configure<RegistrationOptions>(configuration.GetSection(RegistrationOptions.SectionName));
+        // A value of Registration:Open that is not a boolean stops the start; it never opens the registration (feature 028)
+        services.AddOptions<RegistrationOptions>()
+            .Bind(configuration.GetSection(RegistrationOptions.SectionName))
+            .ValidateOnStart();
 
         services.AddIdentity<ApplicationUser, IdentityRole>(options =>
         {

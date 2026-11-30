@@ -12,6 +12,8 @@ export const privacySections: InfoSectionContent[] = [
       'Tvarkomi paskyros duomenys, mokymosi veiklos informacija ir techniniai naudojimosi svetaine duomenys.',
       'Naudojantis žemėlapiais ir peržiūrint nuotraukas, išorinių paslaugų teikėjams gali būti perduodamas jūsų IP adresas.',
       'Naudotojai turi teisę susipažinti su savo asmens duomenimis, prašyti juos ištaisyti, ištrinti ir naudotis kitomis BDAR numatytomis teisėmis.',
+      'Prašymus ištrinti duomenis siųskite el. paštu; juos išnagrinėsime per vieną mėnesį.',
+      'Ištrinti duomenys dar gali likti užšifruotose atsarginėse kopijose, kol šios kopijos bus pašalintos.',
       `Privatumo klausimais kreipkitės el. paštu ${contactEmail}.`,
       'Taip pat turite teisę pateikti skundą Valstybinei duomenų apsaugos inspekcijai.',
     ],

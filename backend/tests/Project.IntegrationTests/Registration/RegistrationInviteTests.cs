@@ -6,13 +6,7 @@ using System.Net;
 using System.Net.Http;
 using System.Net.Http.Json;
 using System.Threading.Tasks;
-using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Logging;
-using Project.Api.Data;
-using Project.IntegrationTests.Login;
 using Xunit;
 
 namespace Project.IntegrationTests.Registration;
@@ -39,7 +33,7 @@ public sealed class RegistrationInviteTests : IClassFixture<RegistrationApiFixtu
         }
     }
 
-    private static string Unique(string prefix) => prefix + Guid.NewGuid().ToString("N").Substring(0, 12);
+    private static string Unique(string prefix) => RegistrationTestSupport.Unique(prefix);
 
     private static object CreateBody(string email, string? inviteCode, bool? adultConfirmed) => new
     {
@@ -53,32 +47,14 @@ public sealed class RegistrationInviteTests : IClassFixture<RegistrationApiFixtu
 
     private HttpClient CreateProductionClient(string? configuredCode)
     {
-        return _fixture
-            .WithWebHostBuilder(builder =>
-            {
-                builder.UseEnvironment("Production");
-                builder.UseSetting("DataProtection:KeysPath", _keysPath);
-                builder.UseSetting("AllowedHosts", "localhost");
-                if (configuredCode is not null)
-                {
-                    builder.UseSetting("Registration:InviteCode", configuredCode);
-                }
-                builder.ConfigureServices(services =>
-                    services.AddLogging(b => b.AddProvider(new InMemoryLoggerProvider(_logs))));
-            })
-            .CreateClient(new WebApplicationFactoryClientOptions
-            {
-                AllowAutoRedirect = false,
-                BaseAddress = new Uri("https://localhost")
-            });
+        var settings = configuredCode is null
+            ? new Dictionary<string, string>()
+            : new Dictionary<string, string> { ["Registration:InviteCode"] = configuredCode };
+        return RegistrationTestSupport.CreateProductionClient(_fixture, _keysPath, settings, _logs);
     }
 
-    private async Task<bool> UserExistsAsync(string email)
-    {
-        var options = new DbContextOptionsBuilder<ApplicationDbContext>().UseNpgsql(_fixture.ConnectionString).Options;
-        using var db = new ApplicationDbContext(options);
-        return await db.Users.AnyAsync(u => u.NormalizedEmail == email.ToUpperInvariant());
-    }
+    private Task<bool> UserExistsAsync(string email) =>
+        RegistrationTestSupport.UserExistsAsync(_fixture.ConnectionString, email);
 
     [Fact]
     public async Task Post_Register_WithTheCorrectCodeAndConfirmation_Returns201()

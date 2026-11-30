@@ -91,6 +91,7 @@ nano deploy/.env
 | `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD` | database; use letters and digits only in the password (it is part of the connection string) |
 | `PHOTO_HOST` | host of the GBIF photos; used by the API (`Gbif:PhotoHosts`) and by the Content Security Policy |
 | `REGISTRATION_INVITE_CODE` | invitation code of the BETA registration (see section 13); empty means that the registration is closed |
+| `REGISTRATION_OPEN` | `true` opens the registration without the code and the adult confirmation; `false` or empty keeps the rules of the invitation code (see section 13) |
 | `APP_VERSION` | version of the images; `update.sh` sets it from the Git commit and writes it into `deploy/.env` as soon as the migrations succeeded |
 | `BACKUP_DIR`, `BACKUP_REMOTE` | local backup folder and the `rclone crypt` remote (see "Backups") |
 
@@ -216,7 +217,7 @@ Three kinds of backups of the PostgreSQL database (`pg_dump`, custom format):
 | `weekly` | every Sunday (cron) | 29 days (one more than the promised 4 weeks) |
 | `pre-migration` | in `update.sh` before the migrations | 29 days |
 
-Every backup is written to `${BACKUP_DIR}/<kind>/` and copied to `${BACKUP_REMOTE}/<kind>/` outside the server. `BACKUP_REMOTE` is an `rclone crypt` remote, so the content and the names of the files are encrypted before they leave the server; `backup.sh` stops with an error when it is not a `crypt` remote. Old files (local and remote) are removed only after the new backup was created and copied. A failure stops the script with an error and is written with the date to `${BACKUP_DIR}/backup.log`. Backup files are never added to Git.
+Every backup is written to `${BACKUP_DIR}/<kind>/` and copied to `${BACKUP_REMOTE}/<kind>/` outside the server. `BACKUP_REMOTE` is an `rclone crypt` remote, so the content and the names of the files are encrypted before they leave the server; `backup.sh` stops with an error when it is not a `crypt` remote. Old files (local and remote) are removed only after the new backup was created and copied. A failure stops the script with an error and is written with the date to `${BACKUP_DIR}/backup.log`. Backup files are never added to Git. The old files are removed only for the kind of the running backup: a weekly copy stays until the next weekly backup (up to about 5 weeks) and a pre-migration copy until the next pre-migration backup (it can stay for long when there is no update), so the terms in the table are not guaranteed for those two kinds; `/privacy` states no backup term.
 
 ### 8.1 Set up the encrypted remote
 
@@ -349,6 +350,16 @@ The application is published as a trial version for invited adult testers (featu
 - To change or remove the code, edit `deploy/.env` and run `dc up -d api`. Existing accounts are not affected.
 - The registration form hides the invitation code field and the adult confirmation while the BETA registration is closed (`showBetaRegistrationFields` in `frontend/src/helpers/betaRegistration.ts`, now `false`). The server rules are the same: in Production a registration without the correct code and the adult confirmation is rejected. To let the testers register through the form, set the value to `true` and publish a new build.
 - The adult confirmation does not fit the use in schools; review it before the public launch.
+
+### Open registration for the BETA testers (feature 028)
+
+- `REGISTRATION_OPEN` in `deploy/.env`: `false` or empty (default) keeps the rules above; `true` opens the registration without the invitation code and the adult confirmation, as in the development environment. It wins over `REGISTRATION_INVITE_CODE`, which can stay set for later.
+- To open: set `REGISTRATION_OPEN=true` and run `dc up -d --force-recreate api` (the setting is read when the API starts). To close: set `false` (or empty) and recreate `api` again. Existing accounts stay and can log in.
+- A value that is not `true` or `false` stops the start of the API (`dc logs api` shows the error); it never opens the registration.
+- Check with otherwise valid registration data: a request without a code returns 201 when `REGISTRATION_OPEN=true`. With `REGISTRATION_OPEN=false` or empty it returns `400` with `inviteCode: Closed` if `REGISTRATION_INVITE_CODE` is empty, or `400` with `inviteCode: Invalid` if a code remains configured; in the latter case a registration with the correct code is still accepted. To reject all new registrations, also clear `REGISTRATION_INVITE_CODE` and recreate `api`.
+- The registration form does not change: the invitation code field and the adult confirmation stay hidden.
+- The request limit, the CSRF check, the lockout and the log of feature 026 apply as before.
+- Open the registration only after the facts of the list “Before the public launch” that are not confirmed (the controller, the legal basis, the retention period, the hosting provider and its country, the recipients and the transfers outside the EEA) are known to the owner. They are not stated on `/privacy` until they are confirmed.
 
 ### No indexing
 

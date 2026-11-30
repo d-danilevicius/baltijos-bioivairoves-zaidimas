@@ -64,4 +64,25 @@ describe('PrivacyPage', () => {
 
     expect(document.getElementById('privacy')).toHaveTextContent('biobaltija@outlook.com')
   })
+
+  it('tells that a request to delete data is sent by e-mail and handled within one month', () => {
+    renderPage()
+
+    expect(document.getElementById('privacy')).toHaveTextContent('el. paštu')
+    expect(document.getElementById('privacy')).toHaveTextContent('per vieną mėnesį')
+  })
+
+  it('tells that deleted data can stay in the encrypted backups until they are removed, without a term', () => {
+    renderPage()
+
+    const privacy = document.getElementById('privacy')
+    expect(privacy).toHaveTextContent('užšifruotose atsarginėse kopijose')
+    expect(privacy).not.toHaveTextContent(/\d+ dien/)
+  })
+
+  it('does not state the facts that are not confirmed yet', () => {
+    renderPage()
+
+    expect(document.body).not.toHaveTextContent(/valdytoj|teisinis pagrindas|saugojimo laikotarp|Hostinger|Backblaze/i)
+  })
 })
