@@ -337,7 +337,7 @@ These checks need the real HTTPS server and the real proxy. They are carried out
 
 ## 13. BETA release
 
-The application is published as a trial version for invited adult testers (feature 027, user story 7). It shows a BETA notice and a footer, has the public page `/about`, and the registration needs an invitation code.
+The application is published as a trial version for invited adult testers (feature 027, user story 7). It shows a BETA notice and a footer, has the public pages `/about` (the project) and `/privacy` (the privacy and cookie information), and the registration needs an invitation code.
 
 ### Invitation code
 

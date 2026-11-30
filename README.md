@@ -159,7 +159,7 @@ GitHub Actions run on pull requests to `main`: backend (restore, build, test) an
 
 ## Credits and licences
 
-The background image of the frontend (`frontend/src/assets/background-muted.jpg`) is a photo from Pexels (Pexels License), changed to muted colours. Map tiles and data: © OpenStreetMap contributors. Observation photos come from GBIF and are shown only with the credit that their licence needs (the creator for CC BY and CC BY-NC, the licence with a link to its text and the link to the source). The licences of the libraries delivered to the browser and of the server libraries are in `frontend/public/THIRD_PARTY_NOTICES.txt` (served at `/THIRD_PARTY_NOTICES.txt` and linked from the page `/about`). The application is a BETA version for invited adult testers; the project has no licence file.
+The background image of the frontend (`frontend/src/assets/background-muted.jpg`) is a photo from Pexels (Pexels License), changed to muted colours. Map tiles and data: © OpenStreetMap contributors. Observation photos come from GBIF and are shown only with the credit that their licence needs (the creator for CC BY and CC BY-NC, the licence with a link to its text and the link to the source). The licences of the libraries delivered to the browser and of the server libraries are in `frontend/public/THIRD_PARTY_NOTICES.txt` (served at `/THIRD_PARTY_NOTICES.txt` and linked from the page `/about`). The application is a BETA version for invited adult testers; the public page `/about` presents the project and the public page `/privacy` holds the privacy and cookie information. The project has no licence file.
 
 ## Deployment
 
