@@ -134,6 +134,7 @@ Other checks: `dotnet format backend/Project.slnx --verify-no-changes --exclude 
 | `Gbif:TimeoutSeconds` | `appsettings.json` | GBIF request timeout (default 10); one limit for the searches and the Lithuanian names together |
 | `Gbif:PhotoHosts` | `appsettings.json` | Allowed hosts of observation photos (default `inaturalist-open-data.s3.amazonaws.com`) |
 | `Registration:InviteCode` | `Registration__InviteCode` (production: `REGISTRATION_INVITE_CODE` in `deploy/.env`) | Invitation code of the BETA registration; never commit it. Empty: the registration is open outside Production and closed in Production |
+| `Registration:Open` | `Registration__Open` (production: `REGISTRATION_OPEN` in `deploy/.env`) | `true` opens the registration without the invitation code and the adult confirmation; default `false`. A value that is not a boolean stops the start of the API |
 | `Lockout:MaxFailedAttempts`, `Lockout:Minutes` | `appsettings.json` | Wrong passwords before the lock (default 5, range 1–100) and the lock time (default 15 minutes, 1–1440) |
 | `RateLimits:LoginPerMinute`, `RateLimits:JoinClassPerMinute`, `RateLimits:RegisterPerMinute` | `appsettings.json` | Requests per minute and client address (defaults 120, 60, 60; each 1–10000); more requests get `429` |
 | `Session:AbsoluteHours`, `Session:InactivityMinutes`, `Session:SecurityStampMinutes` | `appsettings.json` | Session limits (defaults 2 hours (1–24), 15 minutes (1–1440, not longer than the absolute time), 5 minutes (1–60, shorter than half of the inactivity time)) |

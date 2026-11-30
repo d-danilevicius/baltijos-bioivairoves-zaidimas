@@ -63,6 +63,8 @@ services:
       Gbif__PhotoHosts__0: ${PHOTO_HOST:?Set PHOTO_HOST}
       # BETA invitation code; empty is allowed (the stack starts and the registration is closed)
       Registration__InviteCode: ${REGISTRATION_INVITE_CODE:-}
+      # true opens the registration without the code and the adult confirmation; false (default) keeps it closed or by the code
+      Registration__Open: ${REGISTRATION_OPEN:-false}
     volumes:
       - api-keys:/keys
     depends_on:
