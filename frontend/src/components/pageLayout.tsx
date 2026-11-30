@@ -2,6 +2,8 @@ import type { ReactNode } from 'react'
 import { Link, NavLink } from 'react-router-dom'
 import { homeTitle } from '../helpers/homeMessage'
 import type { NavigationLink } from '../helpers/navigationLink'
+import BetaBanner from './betaBanner'
+import SiteFooter from './siteFooter'
 
 type PageLayoutProps = { children: ReactNode; links?: NavigationLink[] }
 
@@ -11,6 +13,7 @@ const linkBase =
 export default function PageLayout({ children, links = [] }: PageLayoutProps) {
   return (
     <div className="flex min-h-screen flex-col">
+      <BetaBanner />
       <header className="border-b-4 border-accent bg-brand px-4 py-4 text-center text-white">
         <Link to="/" className="text-lg font-bold text-white no-underline hover:underline">
           {homeTitle}
@@ -33,6 +36,7 @@ export default function PageLayout({ children, links = [] }: PageLayoutProps) {
         )}
       </header>
       <main className="flex flex-1 items-center justify-center px-4 py-8">{children}</main>
+      <SiteFooter />
     </div>
   )
 }
