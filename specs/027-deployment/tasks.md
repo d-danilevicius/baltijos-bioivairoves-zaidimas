@@ -76,6 +76,6 @@ Do these tasks before T024; T024 stays the last task (the diff review and the Pu
 
 ### Verification (depends on: Implementation)
 
-- [ ] T043 [US7] Run `dotnet build` and `dotnet test backend/Project.slnx`, the `dotnet format` check, `npm run lint`, `npm test` and `npm run build`, `docker compose config`, `caddy validate`, `bash -n` and `shellcheck`
+- [x] T043 [US7] Run `dotnet build` and `dotnet test backend/Project.slnx`, the `dotnet format` check, `npm run lint`, `npm test` and `npm run build`, `docker compose config`, `caddy validate`, `bash -n` and `shellcheck`
 - [ ] T044 [US7] Start the stack locally and run `deploy/check-deployment.sh`; check the registration with the correct and the wrong code, the banner, the footer, `/about`, the Content Security Policy in the browser with a photo credit, and `/THIRD_PARTY_NOTICES.txt` served by Caddy
 - [ ] T045 [US7] On the test server: `update.sh`, `curl -I` for `X-Robots-Tag`, the notices file, the registration closed without the code and open with it, and a login of an existing user; record the results in `docs/deployment.md`
