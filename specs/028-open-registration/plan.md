@@ -7,7 +7,7 @@
 
 ## Summary
 
-One new server setting `Registration:Open` (default `false`) lets the owner open the registration in Production without the invitation code and the adult confirmation, and close it again by changing the setting and recreating the `api` container. The invitation code logic stays. A wrong value of the setting stops the start of the API and never opens the registration. The page `/privacy` gets only the facts that the owner confirmed (deletion requests, backup terms, adults only, no real pupil data). The deployment files and the documentation describe the setting. No migration and no change of the registration form.
+One new server setting `Registration:Open` (default `false`) lets the owner open the registration in Production without the invitation code and the adult confirmation, and close it again by changing the setting and recreating the `api` container. The invitation code logic stays. A wrong value of the setting stops the start of the API and never opens the registration. The page `/privacy` gets only the facts that the owner confirmed (deletion requests by e-mail and the encrypted backups, without backup terms). The deployment files and the documentation describe the setting. No migration and no change of the registration form.
 
 ## Technical Context
 
@@ -30,7 +30,7 @@ One new server setting `Registration:Open` (default `false`) lets the owner open
   - `deploy/docker-compose.yml` – `Registration__Open: ${REGISTRATION_OPEN:-false}` for the `api` service.
   - `deploy/.env.example` – `REGISTRATION_OPEN=false` with a comment (what it does, `true` opens the registration, close it again after the test).
 - Frontend:
-  - `helpers/privacyMessage.ts` – three paragraphs added to the section “Asmens duomenys”: the deletion requests by e-mail within one month; the backup terms (8 and 29 days); the BETA is for adults and real personal data of pupils must not be used. The texts that already exist stay.
+  - `helpers/privacyMessage.ts` – two paragraphs added to the section “Asmens duomenys”: the deletion requests by e-mail within one month; the deleted data can stay in the encrypted backups until they are removed (no term is stated). The texts that already exist stay.
   - The registration form, `betaRegistration.ts` and `RegisterPage.tsx` are not changed.
 - Documentation:
   - `docs/deployment.md` – section 13: the subsection “Open registration for the BETA testers” (how to open and close, the check, the list of the open privacy facts stays in “Before the public launch”); section 4 (settings): `REGISTRATION_OPEN`.
@@ -49,14 +49,14 @@ One new server setting `Registration:Open` (default `false`) lets the owner open
 
 - Unit tests (`RegistrationGate`): in Production with `Open` = `true` and no code the registration is allowed; with `Open` = `true` and a code set, a request without or with a wrong code and without the adult confirmation is allowed; in Production with `Open` = `false` and no code the registration is closed (existing test); with `Open` = `false` and the code set the code and the adult confirmation are still needed (existing tests); outside Production without a code the registration is open with and without `Open`, and with a code set `Open` = `true` makes the code unnecessary.
 - Integration tests (`Registration/RegistrationOpenTests.cs`, Production host): `Open` = `true` and no code gives 201 and the user exists; `Open` = `true` and a wrong code gives 201; with `Open` = `true` a taken email, a short password and the role `Administrator` are rejected as before (409 or 400 with the field errors); `Open` not set gives `400` `Closed`; after the host is restarted with `Open` = `false` the existing user logs in and a new registration is rejected; the value `ture` makes the host fail to start. The helper that builds the Production client is moved from `RegistrationInviteTests.cs` to a shared helper file so both test classes use it (DRY); the invitation tests do not change.
-- Frontend tests (`PrivacyPage.test.tsx`): the page states the deletion requests within one month, the backup terms “8 dienas” and “29 dienas”, the adults-only sentence and the no-real-pupil-data sentence; the page does not contain the words of the unconfirmed facts (“valdytoj”, “teisinis pagrindas”, “saugojimo laikotarpis”, “Hostinger”, “Backblaze”); the existing tests stay.
+- Frontend tests (`PrivacyPage.test.tsx`): the page states the deletion requests within one month and that the deleted data can stay in the encrypted backups, and it states no backup term (no “N dienas”); the page does not contain the words of the unconfirmed facts (“valdytoj”, “teisinis pagrindas”, “saugojimo laikotarpis”, “Hostinger”, “Backblaze”); the existing tests stay.
 - Manual check on the deployed site (SC-002): the instructor registers a teacher and a student, logs in, creates a class, creates GBIF tasks, joins as a student, completes a task and sees the points.
 
 ## Technical Notes
 
 - The setting is read when the API starts; changing `REGISTRATION_OPEN` needs `docker compose up -d --force-recreate api` (the `update.sh` already recreates `api`).
 - `Open` wins over the invitation code, so the owner does not need to clear `REGISTRATION_INVITE_CODE` to open the registration; the code stays in the server configuration for later.
-- Because the adult confirmation is not asked while the registration is open, the page `/privacy` and the BETA notice carry the statement that the BETA is for adults and that real personal data of pupils must not be used.
+- The BETA notice (feature 027) already tells not to use personal data; this feature adds no statement about adults.
 - The open registration is protected by the existing request limit, the CSRF check, the lockout and the log of feature 026; nothing of them is changed.
 - The facts that are not confirmed (the controller, the legal basis, the retention period, the hosting provider and its country, the recipients and the transfers outside the EEA) are not put on the page; they stay in the list “Before the public launch” of `docs/deployment.md`.
 
