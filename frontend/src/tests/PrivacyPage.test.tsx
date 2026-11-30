@@ -17,21 +17,29 @@ describe('PrivacyPage', () => {
     expect(screen.getByRole('heading', { name: title })).toBeInTheDocument()
   })
 
-  it('says that only the necessary cookies are used and no tracking cookies', () => {
+  it('says that only the necessary cookies are used, how to manage them and that there are no tracking cookies', () => {
     renderPage()
 
     const cookies = document.getElementById('cookies')
-    expect(cookies).toHaveTextContent('tik būtinieji slapukai')
+    expect(cookies).toHaveTextContent('tik būtinieji slapukai ir naršyklės saugykla')
+    expect(cookies).toHaveTextContent('valdyti savo naršyklės nustatymuose')
     expect(cookies).toHaveTextContent('sekimo slapukų nenaudojame')
   })
 
-  it('shows the purpose and the duration of the cookies separately and briefly', () => {
+  it('does not show the time limits outside the collapsible part', () => {
     renderPage()
 
-    expect(screen.getByRole('heading', { name: 'Slapukų paskirtis ir galiojimo trukmė' })).toBeInTheDocument()
-    const details = document.getElementById('cookie-details')
+    const limits = screen.getAllByText(/15 minučių|2 valandas/)
+    limits.forEach((element) => expect(element.closest('details')).not.toBeNull())
+  })
+
+  it('shows the purpose and the duration of the cookies in a collapsible part', () => {
+    renderPage()
+
+    const summary = screen.getByText('Slapukų paskirtis ir galiojimo trukmė')
+    const details = summary.closest('details')
+    expect(details).not.toBeNull()
     expect(details).toHaveTextContent('15 minučių')
-    expect(details).toHaveTextContent('2 valandas')
     expect(details).toHaveTextContent('kol uždaroma naršyklė')
   })
 
