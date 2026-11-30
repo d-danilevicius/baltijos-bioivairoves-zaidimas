@@ -17,20 +17,42 @@ describe('PrivacyPage', () => {
     expect(screen.getByRole('heading', { name: title })).toBeInTheDocument()
   })
 
-  it('explains the cookies in plain words with their duration', () => {
+  it('says that only the necessary cookies are used and no tracking cookies', () => {
     renderPage()
 
     const cookies = document.getElementById('cookies')
-    expect(cookies).toHaveTextContent('15 minučių')
-    expect(cookies).toHaveTextContent('2 valandų')
-    expect(cookies).toHaveTextContent('naudotojų sekimo slapukai nenaudojami')
-    expect(cookies).not.toHaveTextContent(/sessionStorage|CSRF/i)
+    expect(cookies).toHaveTextContent('tik būtinieji slapukai')
+    expect(cookies).toHaveTextContent('sekimo slapukų nenaudojame')
   })
 
-  it('tells that the map and photo servers can see the IP address', () => {
+  it('shows the purpose and the duration of the cookies separately and briefly', () => {
     renderPage()
 
-    expect(document.getElementById('privacy')).toHaveTextContent('IP adresą')
+    expect(screen.getByRole('heading', { name: 'Slapukų paskirtis ir galiojimo trukmė' })).toBeInTheDocument()
+    const details = document.getElementById('cookie-details')
+    expect(details).toHaveTextContent('15 minučių')
+    expect(details).toHaveTextContent('2 valandas')
+    expect(details).toHaveTextContent('kol uždaroma naršyklė')
+  })
+
+  it('does not explain the authentication, the forgery protection or the session logic', () => {
+    renderPage()
+
+    expect(document.body).not.toHaveTextContent(/sessionStorage|CSRF|suklastot|autentifikac/i)
+  })
+
+  it('tells that the IP address can be given to the providers of the maps and the photos', () => {
+    renderPage()
+
+    expect(document.getElementById('privacy')).toHaveTextContent('perduodamas jūsų IP adresas')
+  })
+
+  it('tells the rights of the user and the right to complain to the data protection inspectorate', () => {
+    renderPage()
+
+    const privacy = document.getElementById('privacy')
+    expect(privacy).toHaveTextContent('BDAR numatytomis teisėmis')
+    expect(privacy).toHaveTextContent('Valstybinei duomenų apsaugos inspekcijai')
   })
 
   it('has no unfinished fields and does not describe how passwords are stored', () => {
