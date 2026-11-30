@@ -1,7 +1,8 @@
 import { existsSync, readFileSync } from 'node:fs'
-import { fileURLToPath } from 'node:url'
+import { resolve } from 'node:path'
 
-const noticesPath = fileURLToPath(new URL('../../public/THIRD_PARTY_NOTICES.txt', import.meta.url))
+// The tests run from the frontend folder (npm test)
+const noticesPath = resolve(process.cwd(), 'public/THIRD_PARTY_NOTICES.txt')
 
 describe('THIRD_PARTY_NOTICES.txt', () => {
   it('exists in the public folder so that the build copies it to the site root', () => {

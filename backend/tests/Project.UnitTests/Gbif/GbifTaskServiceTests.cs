@@ -322,7 +322,7 @@ public class GbifTaskServiceTests
         using var scope = factory.ServiceProvider.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
         var classId = await AddClassAsync(db);
-        var photo = new GbifPhoto($"https://{PhotoHost}/photos/1.jpg", "http://creativecommons.org/licenses/by-nc/4.0/", "https://example.org/photos/1");
+        var photo = new GbifPhoto($"https://{PhotoHost}/photos/1.jpg", "http://creativecommons.org/licenses/by-nc/4.0/", "https://example.org/photos/1", "Jane Photographer");
         var occurrences = SummerOccurrences().Append(
             new GbifOccurrence(8888, "Parus major", "Aves", "Paridae", Latitude, Longitude, "Place", new DateOnly(2025, 6, 2), "Dataset", "CC0_1_0", null, TitSpeciesKey, [photo]));
         var client = new FakeGbifClient().With(Season.Summer, occurrences).With(Season.Winter, WinterOccurrences());
@@ -345,7 +345,7 @@ public class GbifTaskServiceTests
         var classId = await AddClassAsync(db);
         var rejected = new GbifPhoto("http://" + PhotoHost + "/photos/http.jpg", "http://creativecommons.org/licenses/by-nc/4.0/", "https://example.org/photos/0");
         var otherHost = new GbifPhoto("https://other.example.org/photos/2.jpg", "http://creativecommons.org/licenses/by-nc/4.0/", "https://example.org/photos/2");
-        var allowed = new GbifPhoto($"https://{PhotoHost}/photos/3.jpg", "http://creativecommons.org/licenses/by/4.0/", "https://example.org/photos/3");
+        var allowed = new GbifPhoto($"https://{PhotoHost}/photos/3.jpg", "http://creativecommons.org/licenses/by/4.0/", "https://example.org/photos/3", "Jane Photographer");
         var occurrences = SummerOccurrences().Append(
             new GbifOccurrence(8888, "Parus major", "Aves", "Paridae", Latitude, Longitude, "Place", new DateOnly(2025, 6, 2), "Dataset", "CC0_1_0", null, TitSpeciesKey, [rejected, otherHost, allowed]));
         var client = new FakeGbifClient().With(Season.Summer, occurrences).With(Season.Winter, WinterOccurrences());
