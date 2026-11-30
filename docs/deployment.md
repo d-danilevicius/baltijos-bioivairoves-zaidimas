@@ -368,6 +368,20 @@ The page `/privacy` shows only two sentences: only the necessary cookies are use
 
 Not used: advertising, analytics and tracking cookies. External servers (OpenStreetMap map tiles and the photo host) receive the IP address of the visitor when the map and the photos are loaded.
 
+### Test server check of the BETA release (2026-11-30)
+
+| Check | Result |
+|---|---|
+| `update.sh` to version `72a7c84` (migration `AddObservationPhotoCredit`) | the migration finished; `check-deployment.sh`: all checks passed |
+| `X-Robots-Tag: noindex, nofollow` on a web page and on `/api` | once on each |
+| `/about` and `/THIRD_PARTY_NOTICES.txt` | the page and the plain text file with “Leaflet” |
+| Registration without a code (`REGISTRATION_INVITE_CODE` empty), API request | 400, `inviteCode: Closed` |
+| Registration with the correct code and the adult confirmation, API request | 201 |
+| Login of the registered user and `GET /api/auth/me` | 200 and 200 |
+| Code cleared, `api` recreated, registration without a code | 400, `inviteCode: Closed` |
+
+The requests were made with `curl` (the form fields are hidden). The code was a random value kept only in `update.env`; it was cleared after the check. The test user stays on the test server.
+
 ### Before the public launch
 
 - [ ] Complete the privacy information of `/privacy` before real users register: data controller, legal basis for each purpose, retention periods, recipients of the data and transfers outside the EEA (including the backup storage and the hosting), how a request to delete data is carried out, and the copyright holder. Registration stays closed in production (`Registration__InviteCode` empty) until this is done.
