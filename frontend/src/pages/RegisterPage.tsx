@@ -5,6 +5,7 @@ import PageLayout from '../components/pageLayout'
 import { visitorLinks } from '../helpers/navigationLink'
 import TextField from '../components/textField'
 import RoleChoice from '../components/roleChoice'
+import AdultConfirmation from '../components/adultConfirmation'
 import { validateRegistration } from '../helpers/validateRegistration'
 import { messageFor, messages } from '../helpers/registrationMessage'
 import { registerUser } from '../api/authApi'
@@ -20,6 +21,8 @@ export default function RegisterPage() {
   const [role, setRole] = useState<'Student' | 'Teacher' | undefined>(undefined)
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({})
   const [topError, setTopError] = useState<string | undefined>(undefined)
+  const [inviteCode, setInviteCode] = useState('')
+  const [adultConfirmed, setAdultConfirmed] = useState(false)
   const [loading, setLoading] = useState(false)
   const navigate = useNavigate()
 
@@ -27,7 +30,7 @@ export default function RegisterPage() {
     e.preventDefault()
     setTopError(undefined)
 
-    const values: Partial<RegisterRequest> = { email, userName, password, role }
+    const values: Partial<RegisterRequest> = { email, userName, password, role, inviteCode, adultConfirmed }
     const errs = validateRegistration(values)
     if (Object.keys(errs).length > 0) {
       const mapped: Record<string, string> = {}
@@ -45,7 +48,7 @@ export default function RegisterPage() {
 
     setFieldErrors({})
     setLoading(true)
-    const req: RegisterRequest = { email, userName, password, role: role as 'Student' | 'Teacher' }
+    const req: RegisterRequest = { email, userName, password, role: role as 'Student' | 'Teacher', inviteCode, adultConfirmed }
     const res = await registerUser(req)
     setLoading(false)
 
@@ -127,6 +130,15 @@ export default function RegisterPage() {
             autoComplete="new-password"
           />
           <RoleChoice value={role} onChange={setRole} error={fieldErrors.role} />
+          <TextField
+            id="inviteCode"
+            label="Kvietimo kodas"
+            value={inviteCode}
+            onChange={setInviteCode}
+            error={fieldErrors.inviteCode}
+            autoComplete="off"
+          />
+          <AdultConfirmation checked={adultConfirmed} onChange={setAdultConfirmed} error={fieldErrors.adultConfirmed} />
 
           <Button type="submit" disabled={loading} fullWidth>
             Registruotis

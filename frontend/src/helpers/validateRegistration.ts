@@ -38,5 +38,15 @@ export function validateRegistration(values: Partial<RegisterRequest>): FieldErr
     errors.role = 'NotAllowed'
   }
 
+  // invitation code: the server decides whether it is correct
+  if (!values.inviteCode || values.inviteCode.trim() === '') {
+    errors.inviteCode = 'Required'
+  }
+
+  // adult confirmation
+  if (values.adultConfirmed !== true) {
+    errors.adultConfirmed = 'Required'
+  }
+
   return errors
 }

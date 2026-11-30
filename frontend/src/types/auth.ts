@@ -3,6 +3,8 @@ export interface RegisterRequest {
   userName: string
   password: string
   role: 'Student' | 'Teacher'
+  inviteCode: string
+  adultConfirmed: boolean
 }
 
 export interface RegisterResponse201 {
