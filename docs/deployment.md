@@ -90,6 +90,7 @@ nano deploy/.env
 | `EDGE_SUBNET`, `CADDY_IP`, `EDGE_IP_RANGE` | `/29` network of `web` and `api`, a free address in it for Caddy, and a `/30` range of the same network for the automatic addresses (it must not contain `CADDY_IP`; for `172.28.0.0/29` use `172.28.0.2` and `172.28.0.4/30`) |
 | `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD` | database; use letters and digits only in the password (it is part of the connection string) |
 | `PHOTO_HOST` | host of the GBIF photos; used by the API (`Gbif:PhotoHosts`) and by the Content Security Policy |
+| `REGISTRATION_INVITE_CODE` | invitation code of the BETA registration (see section 13); empty means that the registration is closed |
 | `APP_VERSION` | version of the images; `update.sh` sets it from the Git commit and writes it into `deploy/.env` as soon as the migrations succeeded |
 | `BACKUP_DIR`, `BACKUP_REMOTE` | local backup folder and the `rclone crypt` remote (see "Backups") |
 
@@ -285,7 +286,7 @@ sx deploy/check-deployment.sh https://<domain>
 
 For a local deployment with a local certificate: `sx env CHECK_INSECURE=1 deploy/check-deployment.sh https://<name>.localhost`, or (better) trust the local CA of Caddy: copy `/data/caddy/pki/authorities/local/root.crt` from the `web` container and run `sx env CURL_CA_BUNDLE=<path of root.crt> deploy/check-deployment.sh https://<name>.localhost` (without the certificate `curl` stops with `curl: (60)`). Use a name such as `test.localhost`, not `localhost`: ASP.NET Core does not send the HSTS header for the host `localhost`.
 
-It prints `PASS`, `FAIL` or `SKIP` for each item and ends with a non-zero code when any item failed. It checks: HTTP is redirected to HTTPS; `/api/health` answers 200; `/api/health/ready` and its variants are not served; `/login` returns the page; `/api`, `/api/unknown` and the same in other letter case do not return the page; the headers of the web page and of `/api` (one of each); a foreign `Origin` gets no CORS header; only ports 22, 80 and 443 listen on the server; `db` and `api` publish no port; every container runs and is healthy (the migration step runs with `run --rm`, so it leaves no container, and the procedures stop when it fails); the log rotation is set; `db` cannot reach the internet and `api` can reach GBIF; `/keys` belongs to the non-root user of the API, is writable and closed to others.
+It prints `PASS`, `FAIL` or `SKIP` for each item and ends with a non-zero code when any item failed. It checks: HTTP is redirected to HTTPS; `/api/health` answers 200; `/api/health/ready` and its variants are not served; `/login` returns the page; `/api`, `/api/unknown` and the same in other letter case do not return the page; the headers of the web page and of `/api` (one of each); a foreign `Origin` gets no CORS header; only ports 22, 80 and 443 listen on the server; `db` and `api` publish no port; every container runs and is healthy (the migration step runs with `run --rm`, so it leaves no container, and the procedures stop when it fails); the log rotation is set; `db` cannot reach the internet and `api` can reach GBIF; `/keys` belongs to the non-root user of the API, is writable and closed to others. For the BETA it also checks: `X-Robots-Tag: noindex, nofollow` (once) on a web page and on `/api`; `/about` returns the page; `/THIRD_PARTY_NOTICES.txt` answers 200 as plain text and contains “Leaflet” (a missing file would return the application page).
 
 The Content Security Policy is checked in a browser on the deployed site: open the home page, registration, login, profile, class list and class information, task creation with the location map, task list, a task with its help and a GBIF photo, and the confirmation dialog. The map tiles and the photo must load and the browser console must show no policy violation.
 
@@ -333,3 +334,31 @@ These checks need the real HTTPS server and the real proxy. They are carried out
 | The disk is full | `sudo docker system df`; remove old images (`sudo docker image prune`); the logs are rotated (3 files of 10 MB for each container) |
 | The site is down after a server restart | `systemctl status docker`; `dc ps`; `dc up -d api web` |
 | Users must log in again after the database was restored without the key volume | expected: the keys are in the separate volume, the sessions end, no data is lost |
+
+## 13. BETA release
+
+The application is published as a trial version for invited adult testers (feature 027, user story 7). It shows a BETA notice and a footer, has the public page `/about`, and the registration needs an invitation code.
+
+### Invitation code
+
+- Set `REGISTRATION_INVITE_CODE` in `deploy/.env` (a long random value; the real value exists only on the server and is never committed). Give it to the testers outside the application.
+- The server compares it in constant time and never writes it to a log or a response. A registration also needs the adult confirmation.
+- Empty value: the application starts, existing users can log in and the registration is closed (`inviteCode: Closed`).
+- To change or remove the code, edit `deploy/.env` and run `dc up -d api`. Existing accounts are not affected.
+
+### No indexing
+
+`deploy/web/Caddyfile` has `header X-Robots-Tag "noindex, nofollow"` at the site level, so every answer (pages, files and `/api`) has it. It only asks search engines not to index the site; it is not access control. No `robots.txt` is used. To remove it at the public launch, delete that line and run `dc up -d web`; the deployment check item for `X-Robots-Tag` must then be removed too.
+
+### Notices file
+
+`frontend/public/THIRD_PARTY_NOTICES.txt` is copied by the build to the root of the site and served by Caddy at `/THIRD_PARTY_NOTICES.txt` as plain text. It is linked from `/about`. Update it when a browser library is added or changed.
+
+### Before the public launch
+
+- [ ] Fill the facts of `/about` that show “Bus papildyta prieš viešą paleidimą.”: data controller, contact e-mail, copyright holder, recipients of the data (including the backup storage), retention period and legal basis.
+- [ ] Legal check of the name “BioBaltija”.
+- [ ] Confirm the copyright holder and the rules of the college about the project.
+- [ ] Set up the encrypted off-site backup storage with the cron jobs (section 8) and complete a restore check (section 9) before testers register.
+- [ ] Run the final test on the real domain (section 11) and `deploy/check-deployment.sh` over HTTPS.
+- [ ] Remove `X-Robots-Tag` (see “No indexing”).
