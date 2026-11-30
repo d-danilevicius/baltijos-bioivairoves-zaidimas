@@ -12,7 +12,7 @@ type Props = {
 
 const initialZoom = 7
 const selectedZoom = 11
-const attribution = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+const attribution = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
 
 // The map is only used to choose a point; the point can also be typed as coordinates
 export default function LocationMap({ latitude, longitude, onSelect }: Props) {
