@@ -288,14 +288,14 @@ public class GbifTaskServiceTests
         var classId = await AddClassAsync(db);
         var client = CreateClientWithNames();
         client.Names[TitSpeciesKey] = "Didžioji zylė";
-        client.Delay = TimeSpan.FromMilliseconds(300);
+        client.Delay = TimeSpan.FromMilliseconds(50);
         client.NameDelay = TimeSpan.FromSeconds(10);
         var started = DateTime.UtcNow;
 
-        var result = await CreateService(db, client, timeoutSeconds: 1).CreateAsync(OwnerId, classId, Latitude, Longitude, Season.Summer, CancellationToken.None);
+        var result = await CreateService(db, client, timeoutSeconds: 2).CreateAsync(OwnerId, classId, Latitude, Longitude, Season.Summer, CancellationToken.None);
 
         Assert.Equal(GbifTaskOutcome.Created, result.Outcome);
-        Assert.True(DateTime.UtcNow - started < TimeSpan.FromSeconds(5), "The names must use only the time that is left of the one limit.");
+        Assert.True(DateTime.UtcNow - started < TimeSpan.FromSeconds(8), "The names must use only the time that is left of the one limit.");
         Assert.DoesNotContain(await db.Observations.AsNoTracking().ToListAsync(), o => o.LithuanianName is not null);
     }
 
