@@ -1,12 +1,16 @@
 import { useState } from 'react'
 import {
   closeHelp,
+  creatorLine,
   hintHeading,
   lastStageLabel,
+  licenceLabel,
   maskedNameCaption,
   photoAlt,
   photoCaption,
+  photoSourceCaption,
   progressLabel,
+  rightsHolderLine,
   timeLeft,
 } from '../helpers/helpMessage'
 import { helpStageSeconds, type HelpStage } from '../hooks/useHelpTimer'
@@ -20,11 +24,38 @@ type Props = {
   onClose: () => void
 }
 
+function ExternalLink({ href, children }: { href: string; children: string }) {
+  return (
+    <a href={href} target="_blank" rel="noopener noreferrer" className="underline">
+      {children}
+    </a>
+  )
+}
+
+function PhotoCredit({ photo }: { photo: HelpPhoto }) {
+  return (
+    <figcaption className="text-sm">
+      <p>{photoCaption(photo.datasetName)}</p>
+      {photo.creator && <p>{creatorLine(photo.creator)}</p>}
+      {photo.rightsHolder && <p>{rightsHolderLine(photo.rightsHolder)}</p>}
+      <p>
+        {licenceLabel}{' '}
+        {photo.licenseUrl ? <ExternalLink href={photo.licenseUrl}>{photo.license}</ExternalLink> : photo.license}
+      </p>
+      {photo.sourceUrl && (
+        <p>
+          <ExternalLink href={photo.sourceUrl}>{photoSourceCaption}</ExternalLink>
+        </p>
+      )}
+    </figcaption>
+  )
+}
+
 function Photo({ photo, onError }: { photo: HelpPhoto; onError: () => void }) {
   return (
     <figure className="my-2">
       <img src={photo.url} alt={photoAlt} onError={onError} className="max-h-64 rounded" />
-      <figcaption className="text-sm">{photoCaption(photo.datasetName, photo.license)}</figcaption>
+      <PhotoCredit photo={photo} />
     </figure>
   )
 }
