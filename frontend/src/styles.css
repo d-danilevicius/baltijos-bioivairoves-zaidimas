@@ -16,3 +16,13 @@ body {
   color: var(--color-ink);
 }
 
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background:
+    linear-gradient(rgba(244, 247, 249, 0.35), rgba(244, 247, 249, 0.35)),
+    url('./assets/background-muted.jpg') center / cover no-repeat;
+  pointer-events: none;
+  z-index: -1;
+}
