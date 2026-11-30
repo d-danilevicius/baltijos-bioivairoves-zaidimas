@@ -12,7 +12,7 @@
 
 ### User Story 1 – Open registration by a server setting (Priority: P1)
 
-**User story:** As the owner, I want to open the registration in Production with one server setting, so that an invited tester (for example the instructor) registers by himself and uses the application, and so that I can close the registration again without changing the code.
+**User story:** As the owner, I want to open the registration in Production with one server setting, so that an invited adult tester (for example the instructor) registers by himself and uses the application, and so that I can close the registration again without changing the code.
 
 **Independent verification:** With `Registration:Open` set to `true` the registration in Production works as in the development environment; with the setting not set or `false` it is rejected as before.
 
@@ -30,13 +30,13 @@
 
 ### User Story 2 – Privacy page with confirmed facts only (Priority: P1)
 
-**User story:** As a visitor, I want to read on `/privacy` how to ask for my data to be deleted, so that I know my rights, and I do not want unconfirmed legal statements.
+**User story:** As a visitor, I want to read on `/privacy` how to ask for my data to be deleted and for whom the BETA is meant, so that I know my rights, and I do not want unconfirmed legal statements.
 
 **Independent verification:** `/privacy` shows the confirmed facts of this feature and none of the unconfirmed ones.
 
 **Acceptance scenarios:**
 
-1. **Confirmed facts:** **Given** `/privacy`, **then** the page states: a request to delete data is sent to the contact e-mail and is handled within one month; the data deleted from the application can stay in the encrypted backups until these backups are removed. The page does not state the backup terms. The contact e-mail is the one that already exists in the page.
+1. **Confirmed facts:** **Given** `/privacy`, **then** the page states: a request to delete data is sent to the contact e-mail and is handled within one month; the data deleted from the application can stay in the encrypted backups: the daily backups are kept 8 days and the weekly backups 29 days, then they are removed; the BETA is meant for adults and real personal data of pupils must not be used. The contact e-mail is the one that already exists in the page.
 2. **Unconfirmed facts not stated:** **Given** `/privacy`, **then** it does not state the data controller, the legal basis, the retention period, the hosting provider and its country, the recipients and the transfers outside the EEA.
 3. **List of open facts:** **Given** `docs/deployment.md`, **then** the list “Before the public launch” keeps these unconfirmed facts as open items, and tells that the registration is open for the BETA testers while they are open.
 4. **Page unchanged otherwise:** **Given** `/privacy`, **then** the sections “Asmens duomenys” and “Slapukai” and the rest of their text stay as they are.
@@ -48,7 +48,7 @@
 - The invitation code and `Registration:Open` are both set: the open setting wins (scenario 4); the code is not needed.
 - A request that contains an invitation code or `adultConfirmed` while the registration is open is accepted; the values are ignored and not stored.
 - The registration is open and many requests come from one address: the existing request limit (026) answers 429.
-- The deleted data in the backups: `backup.sh` removes the old files of the kind of the running backup only (a weekly copy stays until the next weekly backup, a pre-migration copy until the next pre-migration backup), so the real terms are longer than the documented 8 and 29 days; the page does not state any term (`docs/deployment.md`, section 8).
+- The deleted data in the backups: the encrypted backups are removed after their retention time (8 days for the daily and 29 days for the weekly and pre-migration backups, `docs/deployment.md`); the page states these two terms.
 
 ## Requirements
 
@@ -86,15 +86,15 @@
 - Q: What is the retention period? → A: “Until the account is deleted or the BETA ends” is only a proposal. Not stated.
 - Q: How are deletion requests handled? → A: By e-mail, within one month, taking the backups into account. The text of the page is made from this answer.
 - Q: Where are the hosting and the backups? → A: The VPS provider is Hostinger (the country is to be checked); the backups are in Backblaze B2, US East. Not stated on the page until the owner confirms them.
-- Q: Is the BETA for adults stated on `/privacy`? → A: No. The owner decided that nothing about adults is added by this feature; the existing adult confirmation of feature 027 stays in the code and is only skipped while the registration is open.
-- Q: Which backup terms are stated? → A: None. The AI review of the Pull Request showed that `backup.sh` prunes only the running kind, so the documented 8 and 29 days are not guaranteed for the weekly and pre-migration copies; the page says only that the data can stay in the encrypted backups until they are removed.
+- Q: Who is the BETA for? → A: Adults, and real personal data of pupils must not be used. The owner approved stating this on `/privacy`; no registration field is added for it.
+- Q: Which backup terms are stated? → A: The real policy of `docs/deployment.md` section 8: the daily backups 8 days, the weekly backups 29 days (the promised 7 days and 4 weeks plus one day).
 
 No unresolved clarification markers remain, except the unconfirmed privacy facts above that are listed in `docs/deployment.md` and are not published.
 
 ## Assumptions
 
 - The assumptions and constraints of `docs/requirements.md` (section 11) apply.
-- The testers (including the instructor) do not enter real personal data of pupils (the BETA notice, 027).
+- The testers (including the instructor) are adults and do not enter real personal data of pupils (027).
 - Production runs behind the Caddy proxy with HTTPS, the request limits and the lockout of feature 026.
 
 ## Dependencies

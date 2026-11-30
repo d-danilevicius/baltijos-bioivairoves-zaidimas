@@ -72,12 +72,20 @@ describe('PrivacyPage', () => {
     expect(document.getElementById('privacy')).toHaveTextContent('per vieną mėnesį')
   })
 
-  it('tells that deleted data can stay in the encrypted backups until they are removed, without a term', () => {
+  it('tells that deleted data can stay in the encrypted backups for 8 and 29 days', () => {
     renderPage()
 
     const privacy = document.getElementById('privacy')
     expect(privacy).toHaveTextContent('užšifruotose atsarginėse kopijose')
-    expect(privacy).not.toHaveTextContent(/\d+ dien/)
+    expect(privacy).toHaveTextContent('8 dienas')
+    expect(privacy).toHaveTextContent('29 dienas')
+  })
+
+  it('tells that the trial version is for adults and that real personal data of pupils must not be used', () => {
+    renderPage()
+
+    expect(document.getElementById('privacy')).toHaveTextContent('skirta pilnamečiams')
+    expect(document.getElementById('privacy')).toHaveTextContent('tikrų mokinių asmens duomenų')
   })
 
   it('does not state the facts that are not confirmed yet', () => {

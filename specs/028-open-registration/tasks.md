@@ -16,7 +16,7 @@ Do the tasks in order. Each phase depends on the previous one. Tests are written
 - [x] T002 [US1] Add the unit tests of `RegistrationGate` for `Open` (Production with `Open` and no code, `Open` with a code set and a missing or wrong code and no adult confirmation, `Open` = `false` keeps the closed and code rules, `Open` has no effect outside Production) – `Unit/Registration/RegistrationGateTests.cs`
 - [x] T003 [US1] Move the Production client helper of the invitation tests to a shared helper file and use it from `RegistrationInviteTests` – `Integ/Registration/ProductionRegistrationClient.cs`, `Integ/Registration/RegistrationInviteTests.cs`
 - [x] T004 [US1] Add the integration tests in Production: `Open` and no code gives 201 and the user exists; `Open` and a wrong code gives 201; a taken email, a short password and the role `Administrator` are still rejected; `Open` not set gives `400` `Closed`; after the restart with `Open` = `false` the existing user logs in and a new registration is rejected; the value `ture` fails the start of the host – `Integ/Registration/RegistrationOpenTests.cs`
-- [x] T005 [US2] Add the frontend tests of `/privacy`: the deletion requests within one month, the deleted data in the encrypted backups without any term, and the absence of the unconfirmed facts (controller, legal basis, retention period, Hostinger, Backblaze) – `FE/tests/PrivacyPage.test.tsx`
+- [x] T005 [US2] Add the frontend tests of `/privacy`: the deletion requests within one month, the backup terms (8 and 29 days), the adults-only and no-real-pupil-data sentences, and the absence of the unconfirmed facts (controller, legal basis, retention period, Hostinger, Backblaze) – `FE/tests/PrivacyPage.test.tsx`
 
 ## Implementation (depends on: Tests)
 
