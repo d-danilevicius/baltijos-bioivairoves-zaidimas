@@ -331,6 +331,7 @@ These checks need the real HTTPS server and the real proxy. They are carried out
 |---|---|
 | No HTTPS certificate | `dc logs web`; the `A` record of the domain must point to the server and ports 80 and 443 must be open |
 | A container is not healthy | `dc ps` and `dc logs <service>` |
+| The API restarts in a loop and `dc logs api` shows `Access to the path '/app/appsettings.json' is denied` | the files of the repository have mode 600 (the `umask` of the `deploy` user is 0077) and were copied into the image with this mode; run `chmod -R go+rX backend/src/Project.Api` and repeat `sx deploy/update.sh` (Git does not see this change) |
 | The API stops at the start with a message about the key folder | the `api-keys` volume was created as root; run the `chown` command at the end of "First deployment" |
 | The API rejects every request | `DOMAIN` in `deploy/.env` must be the same as the address in the browser (`AllowedHosts`) |
 | `migrate` fails | read the output printed by the failed `update.sh` or `dc run --rm migrate` (the container is removed after the run); check `POSTGRES_*` in `deploy/.env` and that `db` is healthy |
@@ -412,9 +413,21 @@ The requests were made with `curl` (the form fields are hidden). The code was a 
 
 `check-deployment.sh` needs `sudo` (it checks the containers with Docker); without it the Docker items fail. The passwords of the `crypt` remote and the application key of the bucket are kept outside the server.
 
+### Deployment of feature 028 (2026-11-30)
+
+| Step | Result |
+|---|---|
+| `git pull` and `sx deploy/update.sh` | version `4bb784f`; build and the backup before the migration succeeded; no migration was applied |
+| First run | stopped: the API was not healthy (`Access to the path '/app/appsettings.json' is denied`); the cause was mode 600 of `appsettings.json` created by `git pull` with `umask 0077` (see section 12) |
+| Fix and second run | `chmod -R go+rX backend/src/Project.Api`, then `sx deploy/update.sh`: all checks passed |
+| `docker compose config` | `Registration__Open` is `false` when `REGISTRATION_OPEN` is not set and `true` when it is `true` |
+| Registration before opening | `400`, `inviteCode: Closed`; `/privacy` shows the new text about the deletion of data |
+| Opening | `REGISTRATION_OPEN=true` in `production.env` (copy before the change: `production.env.before-open`), `dc up -d --force-recreate api`; the API is healthy and the setting is `true` |
+| Check | the owner registered and logged in on the production site |
+
 ### Before the public launch
 
-- [ ] Complete the privacy information of `/privacy` before real users register: data controller, legal basis for each purpose, retention periods, recipients of the data and transfers outside the EEA (including the backup storage and the hosting), how a request to delete data is carried out, and the copyright holder. Registration stays closed in production (`Registration__InviteCode` empty) until this is done.
+- [ ] Complete the privacy information of `/privacy` before real users register: data controller, legal basis for each purpose, retention periods, recipients of the data and transfers outside the EEA (including the backup storage and the hosting), how a request to delete data is carried out, and the copyright holder. The owner opened the registration for the BETA testers on 2026-11-30 (`REGISTRATION_OPEN=true`) before these facts were confirmed; `/privacy` states only the confirmed facts. Close it again (section 13) if this is not acceptable.
 - [ ] Legal check of the name “BioBaltija”.
 - [ ] Confirm the copyright holder and the rules of the college about the project.
 - [x] Set up the encrypted off-site backup storage with the cron jobs (section 8). Done 2026-11-30.
