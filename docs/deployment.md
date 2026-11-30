@@ -276,7 +276,7 @@ Results of the tests:
 | 2026-11-29 | test server | `pre-migration` | an old file (40 days) stays after a failed copy and is removed after a successful backup | OK |
 | 2026-11-29 | test server | `daily`, `weekly`, `pre-migration` | new files have the mode 600 and new folders 700 | OK |
 | 2026-11-30 | production server, `crypt` remote on Backblaze B2 (outside the server) | `project-daily-20261130-124339.dump` | the names and the content in the bucket are unreadable; wrong passwords cannot decrypt the names; a clean `rclone` configuration reads the file and the SHA-256 of the original and the decrypted file are equal | OK |
-| 2026-11-30 | production server | the same file | `restore.sh` into `restore_test`: the schema equals the production database (14 tables, 10 migrations); the test database and the files were removed | OK (no real data yet) |
+| 2026-11-30 | production server | the same file | `restore.sh` into `restore_test`: the schema matches the production database (14 tables, 10 migrations); this was an empty-database restore and did not verify users, classes, tasks or submissions; the test database and the files were removed | INCOMPLETE (repeat with real data) |
 
 ## 10. Deployment check
 
@@ -395,7 +395,7 @@ The requests were made with `curl` (the form fields are hidden). The code was a 
 | `sx deploy/check-deployment.sh https://<domain>` | all checks passed |
 | Registration | closed (`REGISTRATION_INVITE_CODE` empty): 400, `inviteCode: Closed`; 0 users |
 | Backups | private Backblaze B2 bucket; `rclone crypt` remote `backup-crypt`; a real `daily` and a real `weekly` backup were created and copied |
-| Encryption and restore | checked as in section 9: the files in the bucket are unreadable, a clean configuration reads them, the restore test passed |
+| Encryption and restore | the files in the bucket are unreadable and a clean configuration reads them; the restore into `restore_test` checked only the schema of the empty database, so the restore of real data from the bucket is still to be tested |
 | Cron | the crontab of root: `daily` at 03:17 and `weekly` on Sunday at 03:47 (server time, UTC); `weekly` was run with the environment of cron (`env -i`): exit code 0 |
 | Test objects | the test database, the temporary files and the test file in the bucket were removed after confirmation |
 
@@ -406,6 +406,7 @@ The requests were made with `curl` (the form fields are hidden). The code was a 
 - [ ] Complete the privacy information of `/privacy` before real users register: data controller, legal basis for each purpose, retention periods, recipients of the data and transfers outside the EEA (including the backup storage and the hosting), how a request to delete data is carried out, and the copyright holder. Registration stays closed in production (`Registration__InviteCode` empty) until this is done.
 - [ ] Legal check of the name “BioBaltija”.
 - [ ] Confirm the copyright holder and the rules of the college about the project.
-- [x] Set up the encrypted off-site backup storage with the cron jobs (section 8) and complete a restore check (section 9) before testers register. Done 2026-11-30; repeat the restore check when real data exists.
+- [x] Set up the encrypted off-site backup storage with the cron jobs (section 8). Done 2026-11-30.
+- [ ] Restore a backup that holds real users, classes, tasks and submissions from the off-site storage (section 9) before testers register.
 - [ ] Run the final test on the real domain (section 11) and `deploy/check-deployment.sh` over HTTPS.
 - [ ] Remove `X-Robots-Tag` (see “No indexing”).
