@@ -18,9 +18,10 @@ export default function AdultConfirmation({ checked, onChange, error }: Props) {
         Patvirtinu, kad esu pilnametis
       </label>
       <p className="text-sm">
-        Prieš registruodamiesi perskaitykite:{' '}
-        <a href="/about#testing-conditions" className="underline">
-          Testavimo sąlygos
+        Testavimas skirtas pilnamečiams, registracija ribojama. Nenaudokite tikrų mokinių asmens duomenų. Prieš
+        registruodamiesi susipažinkite su{' '}
+        <a href="/privacy" className="underline">
+          privatumo informacija
         </a>
         .
       </p>

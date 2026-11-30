@@ -61,8 +61,7 @@ describe('PageLayout', () => {
   })
 
   describe('BETA notice and footer', () => {
-    const betaNotice =
-      'BANDOMOJI VERSIJA (BETA). Sistema šiuo metu testuojama. Nenaudokite tikrų mokinių asmens duomenų.'
+    const betaNotice = 'Bandomoji versija (BETA). Projektas kuriamas ir testuojamas.'
 
     it('shows the BETA notice once to a visitor', () => {
       render(
@@ -88,7 +87,7 @@ describe('PageLayout', () => {
       expect(screen.getAllByText(betaNotice)).toHaveLength(1)
     })
 
-    it('shows the three footer lines and the link to the about page', () => {
+    it('shows the two footer lines and the links to the about page, the privacy page, the contacts and the licences', () => {
       render(
         <MemoryRouter>
           <PageLayout>
@@ -98,9 +97,13 @@ describe('PageLayout', () => {
       )
 
       const footer = screen.getByRole('contentinfo')
-      expect(footer).toHaveTextContent('© 2026 BioBaltija. Visos teisės saugomos.')
-      expect(footer).toHaveTextContent('Studentiškas edukacinis projektas · BETA')
+      expect(footer).toHaveTextContent('BioBaltija · BETA')
+      expect(footer).toHaveTextContent('Nekomercinis edukacinis projektas')
+      expect(footer).not.toHaveTextContent(/©|Visos teisės/)
       expect(screen.getByRole('link', { name: 'Apie projektą' })).toHaveAttribute('href', '/about')
+      expect(screen.getByRole('link', { name: 'Privatumas' })).toHaveAttribute('href', '/privacy')
+      expect(screen.getByRole('link', { name: 'Licencijos' })).toHaveAttribute('href', '/about#data-sources')
+      expect(screen.getByRole('link', { name: 'Kontaktai' })).toHaveAttribute('href', 'mailto:biobaltija@outlook.com')
     })
   })
 })

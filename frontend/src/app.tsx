@@ -15,6 +15,7 @@ import StudentTaskPage from './pages/StudentTaskPage'
 import StudentTasksPage from './pages/StudentTasksPage'
 import ProtectedRoute from './components/protectedRoute'
 import AboutPage from './pages/AboutPage'
+import PrivacyPage from './pages/PrivacyPage'
 
 export default function App() {
   return (
@@ -23,6 +24,7 @@ export default function App() {
       <Route path="/register" element={<RegisterPage />} />
       <Route path="/login" element={<LoginPage />} />
       <Route path="/about" element={<AboutPage />} />
+      <Route path="/privacy" element={<PrivacyPage />} />
       <Route element={<ProtectedRoute />}>
         <Route path="/profile" element={<ProfilePage />} />
       </Route>

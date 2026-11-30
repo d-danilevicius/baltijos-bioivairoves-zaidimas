@@ -147,10 +147,12 @@ describe('RegisterPage', () => {
     expect(screen.getByRole('checkbox', { name: /pilnametis/i })).not.toBeChecked()
   })
 
-  it('links the testing conditions of the about page', () => {
+  it('tells about the adult testers, the restricted registration and links the privacy page', () => {
     renderWithRoutes()
 
-    expect(screen.getByRole('link', { name: /Testavimo sąlygos/i })).toHaveAttribute('href', '/about#testing-conditions')
+    expect(screen.getByText(/skirtas pilnamečiams, registracija ribojama/)).toBeInTheDocument()
+    expect(screen.getByText(/Nenaudokite tikrų mokinių asmens duomenų/)).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /privatumo informacija/i })).toHaveAttribute('href', '/privacy')
   })
 
   it('empty invitation fields show errors as text and do not call API', async () => {

@@ -1,5 +1,8 @@
-export const betaNotice =
-  'BANDOMOJI VERSIJA (BETA). Sistema šiuo metu testuojama. Nenaudokite tikrų mokinių asmens duomenų.'
-export const footerCopyright = '© 2026 BioBaltija. Visos teisės saugomos.'
-export const footerProject = 'Studentiškas edukacinis projektas · BETA'
+export const betaNotice = 'Bandomoji versija (BETA). Projektas kuriamas ir testuojamas.'
+export const footerBrand = 'BioBaltija · BETA'
+export const footerProject = 'Nekomercinis edukacinis projektas'
 export const aboutLink = 'Apie projektą'
+export const privacyLink = 'Privatumas'
+export const contactsLink = 'Kontaktai'
+export const licencesLink = 'Licencijos'
+export const contactEmail = 'biobaltija@outlook.com'
